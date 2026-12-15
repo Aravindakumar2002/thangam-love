@@ -1,13 +1,13 @@
 # HARSU — Dream Dimension
 
-A cinematic 3D entrance for Harsu's birthday site. Six scenes, all procedural (no model, image or audio downloads):
+A cinematic 3D entrance for Harsu's birthday site, all procedural (no model, image or audio downloads). It plays as **one unbroken camera shot through one world**: deep space high above, a sea of clouds below it, and the Dream Dimension below the clouds. There are no white flashes or scene cuts; she taps only twice (*Touch the light*, *Enter your world*). Its six parts:
 
-1. **The Awakening:** near-black, a tiny star, a deep starfield and nebula revealed while the camera travels forward. *Touch the light* to set off a light pulse and a particle explosion.
-2. **The Fall:** the universe opens beneath you: a tilt into a luminous rift, stars stretching into trails, clouds and crystal fragments rushing past, butterflies falling alongside. It slows to a soft stop.
-3. **The Butterfly Guides:** a hero butterfly rises out of a sea of clouds and others appear one by one. Tap one and it approaches, circles you, releases sparks and returns, while its neighbours scatter and flutter.
-4. **The Dream Dimension:** a wide crane reveal of floating islands, waterfalls flowing into the sky, giant glowing flowers, distant spires and golden rings, floating crystal formations, and a butterfly pathway. The camera glides through the world, and floating motes swirl away from your finger. Drag to explore.
-5. **Harsu's Arrival:** the camera approaches the hero island, the butterflies gather around a light, and **HARSU** forms out of particles. *Welcome to your Dream Dimension.* Then **Enter your world** opens a portal around the light and the camera dives through it.
-6. **The Butterfly Encounter:** through the portal, in the dark, one butterfly appears far away and flies toward you on a curved path, slowing as it comes. It lands on a crystal just in front of you, closes its wings, pauses, then slowly spreads them as a light sweeps across. Thousands of particles burst from the wings (some form a halo, many drift past you), and the words appear: *Somewhere between a dream and a beautiful reality...* / *A whole universe was waiting to welcome you.* / **HARSU ♥** / *You make this little universe more beautiful.* **Continue** finishes the entrance.
+1. **The Awakening:** near-black, a tiny star, a deep starfield and nebula revealed while the camera travels forward. *Touch the light*: it swells, bursts into particles and pulls the camera in.
+2. **The Fall:** the view tips down and the camera really drops onto the clouds far below: a luminous rift, stars stretching into trails, clouds and crystal fragments rushing past, butterflies falling alongside. It slows to a soft stop just above the sea of clouds.
+3. **The Butterfly Guides:** a hero butterfly rises out of a sea of clouds and others appear one by one. Tap one and it approaches, circles you, releases sparks and returns, while its neighbours scatter and flutter. After a while the guides dive into the clouds and the camera follows them down.
+4. **The Dream Dimension:** the camera comes out of the clouds into a wide reveal of floating islands, waterfalls flowing into the sky, giant glowing flowers, distant spires and golden rings, floating crystal formations, and a butterfly pathway. The camera glides through the world, and floating motes swirl away from your finger. Drag to explore.
+5. **Harsu's Arrival:** the camera approaches the hero island, the butterflies gather around a light, and **HARSU** forms out of particles. *Welcome to your Dream Dimension.* Then **Enter your world** opens a portal around the light and the camera glides in close.
+6. **The Butterfly Encounter:** the light pours out, night falls over the island and a crystal rises where the light was. One butterfly appears far away and flies toward you on a curved path, slowing as it comes. It lands on a crystal just in front of you, closes its wings, pauses, then slowly spreads them as a light sweeps across. Thousands of particles burst from the wings (some form a halo, many drift past you), and the words appear: *Somewhere between a dream and a beautiful reality...* / *A whole universe was waiting to welcome you.* / **HARSU ♥** / *You make this little universe more beautiful.* **Continue** finishes the entrance.
 
 ## Run
 
@@ -62,7 +62,7 @@ src/
 - **No per-frame React state.** GSAP tweens the `rig` / `atmosphere` / `fall` objects, and `useFrame` reads them.
 - **Transitions are guarded.** `transition(from, …)` succeeds only if `from` is the current phase and nothing else is in flight, so double taps are ignored.
 - **Butterflies** share one geometry and one shader material. Each swarm is a single `InstancedMesh`. Wing flapping runs in the vertex shader; per-instance flap and glow ride on `instanceColor`. Trails come from one pooled GPU particle system.
-- **Performance:** quality tier from device signals, DPR caps per tier, drei `PerformanceMonitor` lowers DPR and then disables bloom, rendering pauses when the tab is hidden, three.js is code-split behind the loading screen, and scenes 4–5 are lazy-loaded and prefetched.
+- **Performance:** quality tier from device signals, DPR caps per tier, drei `PerformanceMonitor` lowers DPR and then disables bloom, rendering pauses when the tab is hidden, three.js is code-split behind the loading screen, and every part of the world is loaded and its shaders compiled behind the loading screen, so nothing loads or compiles mid-journey. Lights are one persistent rig (`src/lib/lighting.ts`) tweened between moods, never added or removed.
 
 ## Assets & licenses
 
