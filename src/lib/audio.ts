@@ -18,6 +18,8 @@ class DreamAudio {
   private noiseBuf: AudioBuffer | null = null
   private lastWind = -1
   private nodes: AudioScheduledSourceNode[] = []
+  /** Bumped by release(), so timers from a released context stop rescheduling. */
+  private generation = 0
 
   get started() { return this.ctx !== null }
 
@@ -83,9 +85,10 @@ class DreamAudio {
   private scheduleMelody() {
     const notes = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98]
     let idx = 3
+    const gen = this.generation
     const step = () => {
       const ctx = this.ctx
-      if (!ctx || !this.musicBus) return
+      if (!ctx || !this.musicBus || gen !== this.generation) return
       if (ctx.state === 'running' && this.musicOn && !this.muted) {
         idx = Math.max(0, Math.min(notes.length - 1, idx + [-2, -1, -1, 1, 1, 2][(Math.random() * 6) | 0]))
         const voices = Math.random() < 0.25 ? [notes[idx], notes[Math.max(0, idx - 2)] / 2] : [notes[idx] / 2]
@@ -154,6 +157,30 @@ class DreamAudio {
     g.connect(this.reverb!)
     src.start(t)
     src.stop(t + seconds + 0.05)
+  }
+
+  /**
+   * Hand the soundscape over to the next chapter: fade everything out, then close the context.
+   * A later start() (e.g. replaying the entrance) builds a fresh one.
+   */
+  release(seconds = 2.5) {
+    const ctx = this.ctx
+    if (!ctx || !this.master) return
+    this.generation++
+    const t = ctx.currentTime
+    this.master.gain.cancelScheduledValues(t)
+    this.master.gain.setValueAtTime(this.master.gain.value, t)
+    this.master.gain.linearRampToValueAtTime(0, t + seconds)
+    this.ctx = null
+    this.master = this.reverb = this.padGain = this.padFilter = this.windGain = this.windFilter = this.musicBus = null
+    this.noiseBuf = null
+    this.lastWind = -1
+    const nodes = this.nodes
+    this.nodes = []
+    window.setTimeout(() => {
+      nodes.forEach((n) => { try { n.stop() } catch { /* already stopped */ } })
+      void ctx.close().catch(() => undefined)
+    }, seconds * 1000 + 100)
   }
 
   suspend() { void this.ctx?.suspend() }

@@ -9,6 +9,62 @@ A cinematic 3D entrance for Harsu's birthday site, all procedural (no model, ima
 5. **Harsu's Arrival:** the camera approaches the hero island, the butterflies gather around a light, and **HARSU** forms out of particles. *Welcome to your Dream Dimension.* Then **Enter your world** opens a portal around the light and the camera glides in close.
 6. **The Butterfly Encounter:** the light pours out, night falls over the island and a crystal rises where the light was. One butterfly appears far away and flies toward you on a curved path, slowing as it comes. It lands on a crystal just in front of you, closes its wings, pauses, then slowly spreads them as a light sweeps across. Thousands of particles burst from the wings (some form a halo, many drift past you), and the words appear: *Somewhere between a dream and a beautiful reality...* / *A whole universe was waiting to welcome you.* / **HARSU ♥** / *You make this little universe more beautiful.* **Continue** finishes the entrance.
 
+## Chapter II — Our Love Story (Phase 2)
+
+Mounted by `src/App.tsx` when the entrance calls `onComplete` (after *Enter your world* → the butterfly encounter → *Continue*). Lives in `src/phase2/`, in its own code-split chunks (prefetched while Phase 1 plays).
+
+**One continuous journey.** The camera follows a single path through one universe (`journey.ts`). The 3D scene is never reloaded:
+
+1. **Enter**: the camera flies in from deep space, butterflies lead the way, and *Welcome to our little universe…* appears (with a *Skip intro* control).
+2. **Memories**: each memory floats in a glass frame at its own stop, with varied sizes and camera angles. The camera arrives and the caption appears, with *Back / View photo / Continue* buttons; swiping left/right does the same. *Continue* melts the frame into particles coloured from the photograph itself, and the camera travels on.
+3. **The dream world**: between memories the path passes a glowing flower garden, a moonlit garden, a golden sunset, floating islands with waterfalls and a butterfly garden. Sky colour, sun/moon, fog and light blend continuously between zones (`sampleEnv`).
+4. **Finale**: butterflies gather, every memory re-forms as a glowing frame, and they move into a heart-shaped constellation. Then *Every moment with you becomes a beautiful memory…*, **HARSU ❤️** and *Happy Birthday, My Love.* *Relive our memories* restarts the journey without reloading anything. *Skip to the end* is available throughout.
+
+The list in `memories.ts` drives everything: the stops, the zones, the finale heart. Adding an entry adds a stop.
+
+**Music** (`audio/loveScore.ts`) is an original score synthesised with Web Audio:
+- piano arpeggios, a bansuri-style flute with gliding ornaments, a tanpura-like drone, strings and bells;
+- the melody was written for this site, there are no audio files, and nothing needs a licence;
+- one instance plays across the whole chapter, the strings swell gently as the journey goes on (`setEnergy`), and it crescendos for the finale;
+- it starts only after a tap; Phase 1's sound fades out as this music fades in; the top-right button mutes and unmutes it.
+
+**Performance**:
+- The Phase 1 nebula shader is baked once into two cube maps (`three/BakedSky.tsx`). Measured on a desktop GPU at the same resolution, the sky went from about 16 ms per frame to about 3 ms.
+- Every shader is compiled with `compileAsync` before the journey starts.
+- All particles are `BufferGeometry` driven by shaders, and the butterflies are one `InstancedMesh`. There are no shadows: one hemisphere light and one key light.
+- Frame textures are decoded off the main thread (`ImageBitmapLoader`) and uploaded ahead of time. Only the current and next memory load.
+- The 3D canvas stops rendering while the full-screen photo covers it, and when the tab is hidden.
+- Adaptive DPR is used; bloom is switched off at most once, as a last resort.
+- No `backdrop-filter` and no animated shadows over the canvas.
+- Each device tier has its own budget (`three/journeyQuality.ts`).
+
+Reduced motion shortens the moves and calms the effects. Without WebGL the same journey plays in 2D, with painted environments (`ui/FlatStage.tsx`, `ui/AmbientBackdrop.tsx`).
+
+`?chapter=love` opens Phase 2 directly, `&nowebgl` forces the 2D version, and `&quality=low|medium|high` forces a tier.
+
+### Photos
+
+`photos-source/` holds the untouched originals (git-ignored). `node scripts/process-photos.mjs` (uses `sharp`, a dev dependency) writes:
+
+- `public/memories/original/N.jpg`: the original, only rotated upright with the black bars cropped
+- `public/memories/enhanced/N-{1280,2048}.webp`, `N-1280.avif`: a conservative, global enhancement (2× Lanczos upscale, light median against JPEG blocking, moderate unsharp mask, small contrast/exposure correction). No face retouching, smoothing or AI reconstruction.
+- `public/memories/frame/N.webp`: small textures for the 3D frames
+
+### Cartoon scenes
+
+Six original cartoons of Mishti (an orange tabby cat) and Pori (a little lavender mouse) in playful, slapstick-romance moments: the chase, cheese for two, the pillow bonk, the ice-cream thief, the blanket burrito, and the truce on the moon. The characters are original, not taken from any existing cartoon. `node scripts/render-cartoons.mjs` draws them as SVG and writes WebP/AVIF files to `public/memories/cartoon/`. In `memories.ts` they sit between the photographs and are labelled "cartoon". With more than six memories, the finale heart switches to a halo of frames on wide screens and rows of three on phones.
+
+### Imagined scenes (not generated yet)
+
+No couple scenes have been generated. No tool available to this project could use the two photographs as an identity reference, and a text-only generator would have invented different faces. `docs/IMAGE_GENERATION.md` has prompts for 15 scenes and the workflow:
+
+1. Generate them with an identity-reference tool and keep only faithful results.
+2. Put them in `generated-source/`, which is git-ignored.
+3. Run `node scripts/process-generated.mjs`.
+4. Paste the printed lines into `memories.ts`.
+
+Generated entries are labelled "imagined scene". Captions are generic feelings, not dates or events.
+
 ## Run
 
 ```powershell

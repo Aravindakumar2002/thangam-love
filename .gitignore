@@ -3,3 +3,5 @@ dist
 *.local
 .vite
 .claude/
+photos-source/
+generated-source/
