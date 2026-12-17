@@ -41,6 +41,7 @@ export function startCelebration() {
   celeb.set({ ...initialCelebState(), ready: true, run: celeb.get().run + 1 })
   score.calm()
   score.setMood('celebrate')
+  score.setLevel(1)
   score.setEnergy(0.35)
   playCastle()
 }

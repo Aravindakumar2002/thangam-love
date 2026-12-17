@@ -53,7 +53,24 @@ const PHRASE_B: Phrase = [
   [28, 76, 2], [30, 74, 2],
 ]
 
-interface Section { flute: Phrase | null; strings: number; piano: number }
+/** The bonus chapter's love theme: a sweeter, singing Tamil-film-style melody over the same chords. */
+const PHRASE_C: Phrase = [
+  [0, 74, 1], [1, 76, 0.5], [1.5, 78, 0.5], [2, 81, 2],
+  [4, 83, 1.5], [5.5, 81, 0.5], [6, 78, 2],
+  [8, 79, 1], [9, 78, 0.5], [9.5, 76, 0.5], [10, 74, 2],
+  [12, 76, 1], [13, 78, 1], [14, 76, 2],
+  [16, 78, 1], [17, 81, 1], [18, 86, 2],
+  [20, 85, 1.5], [21.5, 83, 0.5], [22, 81, 2],
+  [24, 79, 1], [25, 78, 1], [26, 76, 1], [27, 79, 1],
+  [28, 78, 2], [30, 76, 1], [31, 73, 1],
+]
+/** The violin's answer to it, an octave lower and only on long notes. */
+const VIOLIN_C: Phrase = [
+  [2, 69, 2], [6, 66, 2], [10, 67, 2], [14, 64, 2],
+  [18, 74, 2], [22, 69, 2], [26, 67, 2], [29, 69, 3],
+]
+
+interface Section { flute: Phrase | null; strings: number; piano: number; guitar?: number; violin?: Phrase | null }
 /** Intro, then the body loops (sections 1..4) for as long as the visitor explores. */
 const SECTIONS: Section[] = [
   { flute: null, strings: 0, piano: 0.85 },
@@ -62,6 +79,10 @@ const SECTIONS: Section[] = [
   { flute: PHRASE_A, strings: 0.85, piano: 0.7 },
   { flute: null, strings: 0.4, piano: 0.85 },
 ]
+
+/** Arrangement moods (see setMood). */
+export type ScoreMood = 'journey' | 'letter' | 'celebrate' | 'dawn' | 'gang'
+const MOOD_DUCK: Record<ScoreMood, number> = { journey: 1, celebrate: 1, letter: 0.5, dawn: 0.78, gang: 0.8 }
 
 /** Lighter arrangement for low-end devices (fewer simultaneous oscillators). */
 export interface ScoreOptions { lite?: boolean }
@@ -86,9 +107,13 @@ class LoveScore {
   private energy = 0
   /** Music duck (letter mode lowers the music under the words). */
   private duck: GainNode | null = null
-  private mood: 'journey' | 'letter' | 'celebrate' = 'journey'
+  private mood: ScoreMood = 'journey'
+  /** Extra level on top of the mood's (Phase 4 lets the music breathe out and back in). */
+  private level = 1
   private fluteAmp = 1
   private ambience: { gain: GainNode; nodes: AudioScheduledSourceNode[]; timer: number } | null = null
+  /** A recorded track (the bonus chapter's, when one is provided) replaces the synthesised music. */
+  private track: { el: HTMLAudioElement; node: MediaElementAudioSourceNode; gain: GainNode } | null = null
 
   get started() { return this.ctx !== null }
   get running() { return this.ctx?.state === 'running' }
@@ -127,7 +152,7 @@ class LoveScore {
     this.musicBus = ctx.createGain()
     this.musicBus.gain.value = this.musicOn ? 1 : 0
     this.duck = ctx.createGain()
-    this.duck.gain.value = this.mood === 'letter' ? 0.5 : 1
+    this.duck.gain.value = MOOD_DUCK[this.mood] * this.level
     this.musicBus.connect(this.duck)
     this.duck.connect(this.master)
     this.duck.connect(this.reverb)
@@ -185,15 +210,161 @@ class LoveScore {
   /**
    * Mood of the arrangement, changed smoothly (never restarts the music):
    *  journey / celebrate — the full arrangement;
-   *  letter — music lowered under the words, a softer flute and warm strings, a gentle ambient air.
+   *  letter — music lowered under the words, a softer flute and warm strings, a gentle ambient air;
+   *  dawn — the final chapter: a little quieter, tender piano and flute, gentle strings.
    */
-  setMood(mood: 'journey' | 'letter' | 'celebrate') {
+  setMood(mood: ScoreMood) {
     if (mood === this.mood) return
     this.mood = mood
-    this.fluteAmp = mood === 'letter' ? 0.55 : 1
-    if (this.ctx && this.duck) this.duck.gain.setTargetAtTime(mood === 'letter' ? 0.5 : 1, this.ctx.currentTime, 1.4)
+    this.fluteAmp = mood === 'letter' ? 0.55 : mood === 'dawn' ? 0.8 : mood === 'gang' ? 0.85 : 1
+    this.applyDuck(1.4)
     if (mood === 'letter') this.startAmbience()
     else this.stopAmbience()
+  }
+
+  /**
+   * Let the music breathe without restarting it: 1 is the mood's own level, lower values fade it
+   * gently (e.g. 0.45 while the universe falls silent), and back. `seconds` is the time constant.
+   */
+  setLevel(level: number, seconds = 2) {
+    this.level = Math.min(1.2, Math.max(0, level))
+    this.applyDuck(seconds)
+  }
+
+  private applyDuck(seconds: number) {
+    if (!this.ctx || !this.duck) return
+    const t = this.ctx.currentTime
+    this.duck.gain.cancelScheduledValues(t)
+    this.duck.gain.setTargetAtTime(MOOD_DUCK[this.mood] * this.level, t, seconds)
+  }
+
+  /** Lower the music a little under a sound effect, then bring it smoothly back. */
+  private dip(depth = 0.68, hold = 0.45) {
+    const ctx = this.ctx
+    if (!ctx || !this.duck) return
+    const t = ctx.currentTime
+    const base = MOOD_DUCK[this.mood] * this.level
+    this.duck.gain.cancelScheduledValues(t)
+    this.duck.gain.setTargetAtTime(base * depth, t, 0.06)
+    this.duck.gain.setTargetAtTime(base, t + hold, 0.5)
+  }
+
+  /**
+   * Play a recorded track (e.g. a licensed Tamil instrumental) instead of the synthesised score,
+   * through the same music level, mute and music switch. Resolves false (and changes nothing) if
+   * the file can't be played, so the original score simply carries on.
+   */
+  playTrack(src: string, volume = 0.75): Promise<boolean> {
+    const ctx = this.ctx
+    if (!ctx || !this.musicBus) return Promise.resolve(false)
+    if (this.track) return Promise.resolve(true)
+    return new Promise((resolve) => {
+      const el = new Audio()
+      el.preload = 'auto'
+      el.loop = true
+      let settled = false
+      const fail = () => { if (!settled) { settled = true; el.removeAttribute('src'); resolve(false) } }
+      el.addEventListener('error', fail, { once: true })
+      window.setTimeout(fail, 8000)
+      el.addEventListener('canplay', () => {
+        if (settled || !this.ctx || !this.musicBus) return fail()
+        settled = true
+        const node = ctx.createMediaElementSource(el)
+        const gain = ctx.createGain()
+        gain.gain.value = 0
+        node.connect(gain).connect(this.musicBus)
+        this.track = { el, node, gain }
+        void el.play().then(() => {
+          gain.gain.setTargetAtTime(volume, ctx.currentTime, 1.2)
+          // the synthesised score bows out underneath
+          if (this.drone) this.drone.gain.gain.setTargetAtTime(0, ctx.currentTime, 1)
+          resolve(true)
+        }, () => { this.stopTrack(0); resolve(false) })
+      }, { once: true })
+      el.src = src
+    })
+  }
+
+  get playingTrack() { return this.track !== null }
+
+  /** Fade the recorded track out and let the synthesised score come back. */
+  stopTrack(seconds = 1.5) {
+    const tr = this.track
+    const ctx = this.ctx
+    this.track = null
+    if (!tr) return
+    if (ctx) {
+      tr.gain.gain.setTargetAtTime(0, ctx.currentTime, Math.max(0.01, seconds / 3))
+      if (this.drone) this.drone.gain.gain.setTargetAtTime(this.finale ? 0.06 : 0.035, ctx.currentTime, 2)
+    }
+    window.setTimeout(() => { tr.el.pause(); tr.el.removeAttribute('src'); tr.node.disconnect(); tr.gain.disconnect() }, seconds * 1000 + 100)
+  }
+
+  // ---------- playful accents for the bonus chapter (quiet, rare, and the music dips under them) ----------
+
+  /** A soft bubble "pop" as a photo lands. */
+  pop(volume = 1) {
+    const ctx = this.ctx
+    if (!ctx || !this.sfxBus || this.muted) return
+    const t = ctx.currentTime + 0.01
+    const o = ctx.createOscillator()
+    o.type = 'sine'
+    o.frequency.setValueAtTime(820, t)
+    o.frequency.exponentialRampToValueAtTime(240, t + 0.09)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.11 * volume, t + 0.005)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14)
+    o.connect(g).connect(this.sfxBus)
+    o.start(t)
+    o.stop(t + 0.16)
+    this.dip(0.78, 0.25)
+  }
+
+  /** A gentle cartoon "boing". */
+  boing(volume = 1) {
+    const ctx = this.ctx
+    if (!ctx || !this.sfxBus || this.muted) return
+    const t = ctx.currentTime + 0.01
+    const o = ctx.createOscillator()
+    o.type = 'triangle'
+    o.frequency.setValueAtTime(150, t)
+    o.frequency.exponentialRampToValueAtTime(430, t + 0.09)
+    o.frequency.exponentialRampToValueAtTime(190, t + 0.5)
+    const wob = ctx.createOscillator()
+    wob.frequency.value = 17
+    const wobG = ctx.createGain()
+    wobG.gain.setValueAtTime(40, t)
+    wobG.gain.exponentialRampToValueAtTime(2, t + 0.5)
+    wob.connect(wobG).connect(o.frequency)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.07 * volume, t + 0.02)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55)
+    o.connect(g).connect(this.sfxBus)
+    for (const n of [o, wob]) { n.start(t); n.stop(t + 0.6) }
+    this.dip(0.65, 0.5)
+  }
+
+  /** A tiny comedic accent: three little descending "hee" notes, like a held-in giggle. */
+  giggle(volume = 1) {
+    const ctx = this.ctx
+    if (!ctx || !this.sfxBus || this.muted) return
+    ;[0, 0.11, 0.22].forEach((d, i) => {
+      const t = ctx.currentTime + 0.02 + d
+      const o = ctx.createOscillator()
+      o.type = 'triangle'
+      o.frequency.setValueAtTime(mtof(88 - i * 3), t)
+      o.frequency.exponentialRampToValueAtTime(mtof(85 - i * 3), t + 0.08)
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(0.045 * volume, t + 0.01)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1)
+      o.connect(g).connect(this.sfxBus!)
+      o.start(t)
+      o.stop(t + 0.12)
+    })
+    this.dip(0.7, 0.45)
   }
 
   /** Soft night air with the occasional far-away chime, under the letter. */
@@ -312,6 +483,7 @@ class LoveScore {
   sparkle(seconds = 1.6) {
     const ctx = this.ctx
     if (!ctx || !this.sfxBus || this.muted) return
+    if (this.mood === 'gang') this.dip(0.85, Math.min(0.6, seconds * 0.4))
     const n = Math.round(seconds * (this.lite ? 6 : 11))
     const pool = [86, 88, 90, 93, 95, 98, 100]
     for (let i = 0; i < n; i++) {
@@ -364,6 +536,7 @@ class LoveScore {
     }
     const drone = this.drone
     this.stopAmbience()
+    this.stopTrack(seconds)
     this.ctx = null
     this.master = this.musicBus = this.sfxBus = this.reverb = null
     this.drone = null
@@ -372,6 +545,7 @@ class LoveScore {
     this.energy = 0
     this.duck = null
     this.mood = 'journey'
+    this.level = 1
     this.fluteAmp = 1
     window.setTimeout(() => {
       drone?.nodes.forEach((n) => { try { n.stop() } catch { /* stopped */ } })
@@ -396,13 +570,20 @@ class LoveScore {
     if (this.finale) return { flute: PHRASE_B, strings: 1.25, piano: 0.8 }
     // the letter: piano and warm strings carry it, the flute sings softly every other phrase
     if (this.mood === 'letter') return { flute: Math.floor(bar / 8) % 2 ? PHRASE_A : null, strings: 0.7, piano: 0.62 }
+    // the final chapter: tender piano, the flute alternating its two themes, strings that grow with it
+    // the bonus chapter: the sweet love theme, acoustic guitar, a violin answering the flute
+    if (this.mood === 'gang') {
+      const odd = Math.floor(bar / 8) % 2 === 1
+      return { flute: odd ? PHRASE_A : PHRASE_C, strings: 0.4, piano: 0.5, guitar: 1, violin: odd ? null : VIOLIN_C }
+    }
+    if (this.mood === 'dawn') return { flute: Math.floor(bar / 8) % 2 ? PHRASE_B : PHRASE_A, strings: 0.35 + this.energy * 0.5, piano: 0.72 }
     const s = Math.floor(bar / 8)
     const sec = s === 0 ? SECTIONS[0] : SECTIONS[1 + ((s - 1) % (SECTIONS.length - 1))]
     return this.energy > 0 ? { ...sec, strings: Math.max(sec.strings, this.energy * 0.7) } : sec
   }
 
   private scheduleBar(t: number, bar: number) {
-    if (!this.musicOn) return // music bus is silent anyway; skip the work
+    if (!this.musicOn || this.track) return // the music bus is silent, or a recorded track plays instead
     const inPhrase = bar % 8
     const chord = CHORDS[inPhrase]
     const sec = this.section(bar)
@@ -431,6 +612,19 @@ class LoveScore {
         const prev = idx > 0 ? sec.flute![idx - 1][1] : m - 2
         this.flute(t + (b - start) * BEAT, m, len * BEAT, prev)
       })
+    }
+
+    // Acoustic guitar: a fingerpicked pattern, a little behind the piano.
+    if (sec.guitar) {
+      const pick = this.lite ? [0, 3, 4, 3] : [0, 3, 4, 5, 2, 4, 3, 5]
+      const gs = (BEAT * 4) / pick.length
+      pick.forEach((ci, i) => this.guitar(t + i * gs + 0.012 + Math.random() * 0.01, chord[Math.min(ci, chord.length - 1)] + (i === 0 ? 12 : 0), (i % 2 ? 0.55 : 0.8) * sec.guitar!))
+    }
+
+    // Violin: long, singing answers to the flute.
+    if (sec.violin && !this.lite) {
+      const start = inPhrase * 4
+      sec.violin.filter(([b]) => b >= start && b < start + 4).forEach(([b, m, len]) => this.violin(t + (b - start) * BEAT, m, len * BEAT))
     }
 
     // Bells mark the start of each phrase.
@@ -528,6 +722,66 @@ class LoveScore {
       n.stop(end + 0.15)
     }
     for (const node of [o, o2, vib]) { node.start(t); node.stop(end + 0.15) }
+  }
+
+  /** Nylon-string guitar pluck: bright attack, quick decay, a little body resonance. */
+  private guitar(t: number, midi: number, vel: number) {
+    const ctx = this.ctx
+    if (!ctx || !this.musicBus) return
+    const f = mtof(midi)
+    const decay = 1.1 + Math.max(0, (70 - midi) / 24)
+    const out = ctx.createGain()
+    out.gain.setValueAtTime(0, t)
+    out.gain.linearRampToValueAtTime(0.05 * vel, t + 0.004)
+    out.gain.exponentialRampToValueAtTime(0.0001, t + decay)
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.Q.value = 1.2
+    lp.frequency.setValueAtTime(Math.min(7000, f * 9), t)
+    lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 2), t + 0.35)
+    lp.connect(out).connect(this.musicBus)
+    for (const [mult, amp, type] of [[1, 1, 'triangle'], [2, 0.3, 'sawtooth']] as const) {
+      const o = ctx.createOscillator()
+      o.type = type
+      o.frequency.value = f * mult
+      const g = ctx.createGain()
+      g.gain.value = amp * (type === 'sawtooth' ? 0.25 : 1)
+      o.connect(g).connect(lp)
+      o.start(t)
+      o.stop(t + decay + 0.05)
+    }
+  }
+
+  /** Solo violin: a slow bow, warm body, vibrato that blooms. */
+  private violin(t: number, midi: number, dur: number) {
+    const ctx = this.ctx
+    if (!ctx || !this.musicBus) return
+    const f = mtof(midi)
+    const end = t + dur
+    const out = ctx.createGain()
+    out.gain.setValueAtTime(0, t)
+    out.gain.linearRampToValueAtTime(0.028, t + 0.35)
+    out.gain.setValueAtTime(0.028, Math.max(t + 0.36, end - 0.4))
+    out.gain.linearRampToValueAtTime(0, end + 0.3)
+    const body = ctx.createBiquadFilter()
+    body.type = 'peaking'
+    body.frequency.value = 900
+    body.gain.value = 5
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = 2600
+    body.connect(lp).connect(out).connect(this.musicBus)
+    const o = ctx.createOscillator()
+    o.type = 'sawtooth'
+    o.frequency.value = f
+    const vib = ctx.createOscillator()
+    vib.frequency.value = 5.6
+    const vd = ctx.createGain()
+    vd.gain.setValueAtTime(0, t)
+    vd.gain.linearRampToValueAtTime(f * 0.007, t + Math.min(dur, 0.8))
+    vib.connect(vd).connect(o.frequency)
+    o.connect(body)
+    for (const n of [o, vib]) { n.start(t); n.stop(end + 0.35) }
   }
 
   private strings(t: number, midi: number, dur: number, amp: number, attack: number) {

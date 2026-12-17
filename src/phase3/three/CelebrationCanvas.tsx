@@ -1,8 +1,11 @@
-import { Suspense, memo, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import * as THREE from 'three'
 import { useSettings } from '../../state/settingsStore'
+import { ErrorBoundary } from '../../components/ui/ErrorBoundary'
+import { useCeleb } from '../celebStore'
+import { useGang } from '../../bonus/gangStore'
 import { fovFor, rig3, skyShot, view, worldHooks } from '../fx'
 import { CastleWorld } from './CastleWorld'
 import { Cake } from './Cake'
@@ -13,6 +16,11 @@ import { CelebSky, Petals } from './Atmosphere'
 import type { CelebQuality } from './quality3'
 // eager, like Phase 2: a lazy post chunk would suspend the world mid-scene
 import Post from '../../phase2/three/GalaxyPost'
+
+// Phase 4's additions to this world, in their own chunk: fetched, mounted and compiled while the
+// sky finale plays, so the final chapter starts without a single load or shader compile.
+export const loadEternalWorld = () => import('../../phase4/three/EternalWorld')
+const EternalWorld = lazy(loadEternalWorld)
 
 export interface CelebrationCanvasProps {
   quality: CelebQuality
@@ -96,8 +104,23 @@ const World = memo(function World({ quality, calm }: { quality: CelebQuality; ca
   )
 })
 
+/** Phase 4's world, mounted once it is wanted (its own Suspense: Phase 3 never waits for it). */
+function EternalLayer({ quality, calm }: { quality: CelebQuality; calm: boolean }) {
+  const wanted = useCeleb((s) => s.eternalWanted)
+  if (!wanted) return null
+  return (
+    <ErrorBoundary onError={(r) => console.warn('[Celebration] Phase 4 world failed:', r)}>
+      <Suspense fallback={null}>
+        <EternalWorld quality={quality} calm={calm} />
+      </Suspense>
+    </ErrorBoundary>
+  )
+}
+
 export default function CelebrationCanvas({ quality, onReady, onFail }: CelebrationCanvasProps) {
   const calm = useSettings((s) => s.reducedMotion)
+  // the bonus scrapbook covers the whole screen: the universe rests underneath it
+  const covered = useGang((s) => s.covered)
   const [lo, hi] = quality.dpr
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, hi))
   const [bloom, setBloom] = useState(quality.bloom)
@@ -115,7 +138,7 @@ export default function CelebrationCanvas({ quality, onReady, onFail }: Celebrat
     <div className="celeb-canvas" role="application" aria-label="Your birthday celebration: a castle, a cake, a gift, a letter and the sky.">
       <Canvas
         dpr={dpr}
-        frameloop={visible ? 'always' : 'never'}
+        frameloop={visible && !covered ? 'always' : 'never'}
         gl={{ antialias: quality.antialias, powerPreference: 'high-performance', alpha: false, stencil: false }}
         camera={camera}
         onCreated={({ gl }) => {
@@ -140,6 +163,7 @@ export default function CelebrationCanvas({ quality, onReady, onFail }: Celebrat
           {bloom && <Post />}
           <ReadySignal onReady={onReady} />
         </Suspense>
+        <EternalLayer quality={quality} calm={calm} />
       </Canvas>
     </div>
   )

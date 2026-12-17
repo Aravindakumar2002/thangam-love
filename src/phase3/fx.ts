@@ -89,6 +89,9 @@ export const fx = {
   fireworks: 0,
   /** Glowing ring of particles around the final message. */
   halo: 0,
+  // ---- Phase 4 ----
+  /** Sunrise over the Dream Dimension (0 night → 1 dawn): sky, sun, fog and light warm up. */
+  dawn: 0,
 }
 
 export function resetFx(candles: number) {
@@ -97,7 +100,7 @@ export function resetFx(candles: number) {
     lean: 0, blownAt: -1,
     giftFloat: 1, giftApproach: 0, ribbon: 0, lid: 0, giftGlow: 0, giftParticles: 0, giftParticlesAlpha: 0, giftGone: 0,
     petals: 0, warm: 0,
-    rise: 0, riseAlpha: 0, constellation: 0, morph: 0, name: 0, fireworks: 0, halo: 0,
+    rise: 0, riseAlpha: 0, constellation: 0, morph: 0, name: 0, fireworks: 0, halo: 0, dawn: 0,
   })
   fx.flames = Array.from({ length: candles }, () => 1)
   rig3.pos.set(0, 30, 170)
