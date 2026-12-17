@@ -24,11 +24,12 @@ export function formationArrays(n: number): FormationData {
 
 /**
  * Thousands of particles in one draw call. Each flies start → ctrl → end (its own delay), and
- * can then re-form into a second shape (end2). `read` returns progress / morph / alpha each frame.
+ * can then re-form into a second shape (end2). `read` returns progress / morph / alpha (and,
+ * optionally, a point-size multiplier) each frame.
  */
 export function Formation({ data, read, scale = 1, sizeMul = 1, end2Version = 0 }: {
   data: FormationData
-  read: () => { progress: number; morph: number; alpha: number }
+  read: () => { progress: number; morph: number; alpha: number; sizeMul?: number }
   scale?: number
   sizeMul?: number
   /** Bump when `data.end2` has been filled in later (e.g. once the font has loaded). */
@@ -68,6 +69,7 @@ export function Formation({ data, read, scale = 1, sizeMul = 1, end2Version = 0 
     u.uProgress.value = r.progress
     u.uMorph.value = r.morph
     u.uAlpha.value = r.alpha
+    if (r.sizeMul !== undefined) u.uSizeMul.value = r.sizeMul
     u.uTime.value = state.clock.elapsedTime
     u.uPixelRatio.value = gl.getPixelRatio()
   })

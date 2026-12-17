@@ -183,6 +183,11 @@
 }
 .final-words__actions.is-on { opacity: 1; pointer-events: auto; }
 .final-words__actions .ghost-btn { padding: 12px 20px; font-size: 11px; }
+.final-words__actions .final-words__continue {
+  color: #fff8ee; border-color: rgba(255, 228, 190, 0.8);
+  background: linear-gradient(135deg, rgba(196, 80, 140, 0.75), rgba(118, 62, 182, 0.75));
+  box-shadow: 0 0 26px rgba(255, 190, 235, 0.3);
+}
 @media (max-width: 480px) {
   .final-words__actions .ghost-btn { min-width: 70%; }
 }
