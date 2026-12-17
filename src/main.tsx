@@ -6,8 +6,15 @@ import '@fontsource/cormorant-garamond/latin-300-italic.css'
 import './index.css'
 import App from './App'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+/**
+ * Start the birthday experience. Called by the secret door (src/gate/main.ts) once the right
+ * answer has been given; this module is only downloadable after that.
+ */
+export function mount() {
+  document.title = 'Harsu — Dream Dimension'
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}

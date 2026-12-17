@@ -81,6 +81,47 @@ Testing: `?chapter=celebration` opens Phase 3 directly; add `&nowebgl` for the 2
 
 **Fonts:** Dancing Script (letter) via `@fontsource/dancing-script`, SIL Open Font License.
 
+## The secret door 🔐 (password screen)
+
+The site opens on "A Little Secret ❤️". It asks for the date of our first outing in DD/MM/YYYY
+form (dashes and dots work too). The birthday experience opens in the same page only after a
+correct answer.
+
+**How it protects the site:**
+- The answer is checked on the server and is never in the code.
+- The server keeps only a keyed hash of it, in environment variables.
+- A correct answer gets a signed, HttpOnly session cookie that lasts 6 hours.
+- `middleware.ts` (Vercel) requires that cookie for every file except the door itself: the page,
+  `/gate/*` and `/api/unlock`. Photos, the app's code and fonts can't be opened directly.
+- Nothing goes into localStorage or sessionStorage.
+- Wrong answers are slowed down and limited to 6 tries per 10 minutes per visitor.
+
+Code: `server/gate.ts` (the checks), `middleware.ts` (Vercel), `src/gate/` (the screen),
+`vite.config.ts` (the same checks on the local dev and preview servers).
+
+### Setting it up on Vercel
+
+1. Make the two secrets (the date is typed in, never saved in the code):
+   `node scripts/gate-secret.mjs --write`. This prints them and also writes them to `.env.local`
+   (git-ignored) for local testing.
+2. In Vercel, open Project → Settings → Environment Variables and add `GATE_SECRET` and
+   `GATE_ANSWER_MAC` with those values (Production and Preview). Redeploy.
+3. Recommended: add one rate-limit rule in Firewall (it's free on Hobby). Match the path
+   `/api/unlock`, count by IP, allow 10 requests per 1 minute, and respond 429. The limit in the
+   code is per server instance; this rule counts across all of them.
+4. Without the two variables the door stays shut ("isn't set up yet"), so nothing is ever left
+   open by mistake.
+
+To change the date, or to sign everyone out, run the script again and update both variables.
+
+Locally, `npm run preview` locks everything exactly like Vercel does. `npm run dev` checks the
+answer and locks the photos, but the dev server still serves source files.
+
+**Limits:** the door is only as strong as its host. On Vercel with the middleware, the files are
+locked. On a plain static host (no middleware) the screen would not open at all, because there
+is no server to check the answer. A date also has only a few thousand possible values, which is
+why the rate limiting matters.
+
 ## Run
 
 ```powershell
