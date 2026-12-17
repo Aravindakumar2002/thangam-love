@@ -3,7 +3,7 @@
  *
  * Deliberately tiny and separate from the birthday app (no React, nothing shared with it), so the
  * only public files are this page and /gate/*. The answer is checked on the server
- * (POST /api/unlock, see server/gate.ts); it is never in this code, and nothing is stored in the
+ * (POST /api/unlock, see middleware.ts); it is never in this code, and nothing is stored in the
  * browser except the server's HttpOnly session cookie. After a correct answer the birthday app is
  * loaded into this same page, without a reload.
  */

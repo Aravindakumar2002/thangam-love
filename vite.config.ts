@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv, type Plugin, type Connect } from 'vite'
 import react from '@vitejs/plugin-react'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { gate, handleUnlock, type GateEnv } from './server/gate'
+import { gate, handleUnlock, type GateEnv } from './middleware'
 
 /** Turn a Node request into a web Request, so the same gate code runs here and on Vercel. */
 async function toRequest(req: IncomingMessage): Promise<Request> {

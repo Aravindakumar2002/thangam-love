@@ -96,7 +96,7 @@ correct answer.
 - Nothing goes into localStorage or sessionStorage.
 - Wrong answers are slowed down and limited to 6 tries per 10 minutes per visitor.
 
-Code: `server/gate.ts` (the checks), `middleware.ts` (Vercel), `src/gate/` (the screen),
+Code: `middleware.ts` (the checks, run by Vercel), `src/gate/` (the screen),
 `vite.config.ts` (the same checks on the local dev and preview servers).
 
 ### Setting it up on Vercel

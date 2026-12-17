@@ -12,7 +12,7 @@ import { createHmac, randomBytes } from 'node:crypto'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 
-// must match normalizeDate in server/gate.ts
+// must match normalizeDate in middleware.ts
 function normalizeDate(raw) {
   const s = raw.trim()
   let r, d, m, y

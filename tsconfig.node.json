@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["vite.config.ts", "middleware.ts", "server"]
+  "include": ["vite.config.ts", "middleware.ts"]
 }
