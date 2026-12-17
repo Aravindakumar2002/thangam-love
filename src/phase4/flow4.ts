@@ -6,7 +6,7 @@ import { stopFlow } from '../phase3/flow'
 import { CANDLES, PLACES, fx, rig3, skyShot, swarm, view } from '../phase3/fx'
 import { HEART_LINES, SILENCE_LINES, WISH_LINES } from './content'
 import { eternal, initialEternalState } from './eternalStore'
-import { HEART_W, NAME_W, PLACES4, finalShot, fx4, heartShot, hooks4, resetFx4, skyShot4, treeShot } from './fx4'
+import { HEART_W, NAME_W, PLACES4, finalShot, fx4, heartShot, hooks4, resetFx4, skyShot4, treeShot, wish } from './fx4'
 
 /**
  * PHASE 4 — THE ETERNAL MOMENT: the direction. One GSAP timeline per scene, tweening Phase 3's
@@ -226,6 +226,25 @@ function playReveal() {
   t.call(() => eternal.set({ finalStep: 4 }), [], 37)
   // the music settles back into its gentle loop; the moment stays on screen
   t.call(() => { score.calm(); score.setMood('dawn'); score.setLevel(0.9, 6) }, [], 46)
+}
+
+/**
+ * Open Phase 4 already at its end (the final birthday screen), for the ?chapter=gang link.
+ * The reveal's timeline is fast-forwarded without its sounds; its state changes are applied here.
+ */
+export function startEternalAtEnd() {
+  startEternal({ direct: true })
+  current?.kill()
+  hush()
+  Object.assign(fx, { fireworks: 0, halo: 0, name: 0, morph: 0, rise: 0, riseAlpha: 0, dawn: 1, lit: 1.2 })
+  Object.assign(fx4, { tree: 1, flight: 4, constGlow: 1, photos: 0, dim: 0 })
+  wish.index = 0
+  eternal.set({ wished: 0 })
+  playReveal()
+  current?.progress(1, true)
+  swarm.mode = 'orbit'; swarm.center.copy(PLACES4.name); swarm.radius = NAME_W * 0.5
+  eternal.set({ finalStep: 4 })
+  score.calm(); score.setMood('dawn'); score.setEnergy(1); score.setLevel(0.9, 2)
 }
 
 /** Skip the cinematic part currently playing (never skips the message or the wish). */

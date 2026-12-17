@@ -24,7 +24,7 @@ export const loadCelebration = () => import('../phase3/Celebration')
 const Celebration = lazy(() => loadCelebration().then((m) => ({ default: m.Celebration })))
 
 /** `?chapter=celebration` opens Phase 3 directly, `?chapter=eternal` Phase 4 (handy for testing). */
-const startInCelebration = () => ['celebration', 'eternal'].includes(new URLSearchParams(location.search).get('chapter') ?? '')
+const startInCelebration = () => ['celebration', 'eternal', 'gang'].includes(new URLSearchParams(location.search).get('chapter') ?? '')
 
 export interface LoveStoryProps {
   /** Start the whole site again from the Phase 1 entrance. */

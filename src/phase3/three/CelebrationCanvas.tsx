@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { useSettings } from '../../state/settingsStore'
 import { ErrorBoundary } from '../../components/ui/ErrorBoundary'
 import { useCeleb } from '../celebStore'
+import { useGang } from '../../bonus/gangStore'
 import { fovFor, rig3, skyShot, view, worldHooks } from '../fx'
 import { CastleWorld } from './CastleWorld'
 import { Cake } from './Cake'
@@ -118,6 +119,8 @@ function EternalLayer({ quality, calm }: { quality: CelebQuality; calm: boolean 
 
 export default function CelebrationCanvas({ quality, onReady, onFail }: CelebrationCanvasProps) {
   const calm = useSettings((s) => s.reducedMotion)
+  // the bonus scrapbook covers the whole screen: the universe rests underneath it
+  const covered = useGang((s) => s.covered)
   const [lo, hi] = quality.dpr
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, hi))
   const [bloom, setBloom] = useState(quality.bloom)
@@ -135,7 +138,7 @@ export default function CelebrationCanvas({ quality, onReady, onFail }: Celebrat
     <div className="celeb-canvas" role="application" aria-label="Your birthday celebration: a castle, a cake, a gift, a letter and the sky.">
       <Canvas
         dpr={dpr}
-        frameloop={visible ? 'always' : 'never'}
+        frameloop={visible && !covered ? 'always' : 'never'}
         gl={{ antialias: quality.antialias, powerPreference: 'high-performance', alpha: false, stencil: false }}
         camera={camera}
         onCreated={({ gl }) => {

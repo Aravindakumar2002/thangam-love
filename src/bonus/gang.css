@@ -1,0 +1,307 @@
+/* BONUS — "HARSU & HER CRAZY GANG": a playful scrapbook in the Dream Dimension's colours. */
+.gang {
+  position: fixed; inset: 0; z-index: 52; overflow: hidden;
+  color: #4a2340; outline: none;
+  font-family: var(--sans);
+  -webkit-tap-highlight-color: transparent;
+  animation: gang-in 1.4s ease both;
+}
+.gang.is-closing { animation: gang-out 1.2s ease both; pointer-events: none; }
+@keyframes gang-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gang-out { to { opacity: 0; } }
+
+/* lavender scrapbook paper with a soft sunrise glow and dots */
+.gang-paper {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(120, 60, 140, 0.12) 1.2px, transparent 1.6px) 0 0 / 22px 22px,
+    radial-gradient(ellipse at 50% -10%, rgba(255, 214, 170, 0.75), transparent 55%),
+    radial-gradient(ellipse at 0% 100%, rgba(255, 179, 224, 0.7), transparent 55%),
+    radial-gradient(ellipse at 100% 70%, rgba(201, 184, 255, 0.8), transparent 55%),
+    linear-gradient(170deg, #f6eaff 0%, #ffe6f3 55%, #efe2ff 100%);
+}
+.gang-glow {
+  position: absolute; width: 6px; height: 6px; border-radius: 50%;
+  background: #fff6d8; box-shadow: 0 0 10px 3px rgba(255, 210, 150, 0.8);
+  animation: gang-twinkle 3.2s ease-in-out infinite;
+}
+.gang-glow--1, .gang-glow--4 { background: #ffd1ec; box-shadow: 0 0 10px 3px rgba(255, 150, 210, 0.7); }
+.gang-glow--2, .gang-glow--5 { width: 4px; height: 4px; background: #e8dcff; box-shadow: 0 0 8px 2px rgba(190, 160, 255, 0.8); }
+@keyframes gang-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
+
+/* butterflies crossing the page */
+.gang-fly { position: absolute; left: 0; top: var(--sy); width: 46px; height: 34px; z-index: 3; pointer-events: none; animation: gang-fly 9s linear both; filter: drop-shadow(0 0 6px rgba(255, 180, 230, 0.8)); }
+.gang-fly__l path, .gang-fly__r path { fill: #c38bff; }
+.gang-fly--1 .gang-fly__l path, .gang-fly--1 .gang-fly__r path { fill: #ff8fc8; }
+.gang-fly--2 .gang-fly__l path, .gang-fly--2 .gang-fly__r path { fill: #ffc76e; }
+.gang-fly__l, .gang-fly__r { transform-origin: 20px 15px; animation: gang-flap 0.32s ease-in-out infinite alternate; }
+.gang-fly__r { animation-name: gang-flap-r; }
+@keyframes gang-flap { from { transform: scaleX(1); } to { transform: scaleX(0.25); } }
+@keyframes gang-flap-r { from { transform: scaleX(1); } to { transform: scaleX(0.25); } }
+.gang-fly--0 { --sy: 70%; --ey: 18%; animation-delay: 0.2s; }
+.gang-fly--1 { --sy: 30%; --ey: 62%; animation-delay: 1.6s; animation-duration: 11s; }
+.gang-fly--2 { --sy: 88%; --ey: 40%; animation-delay: 3.2s; animation-duration: 10s; }
+@keyframes gang-fly {
+  0% { transform: translate(-12vw, 0) rotate(8deg); top: var(--sy); opacity: 0; }
+  10% { opacity: 1; }
+  50% { transform: translate(50vw, -6vh) rotate(-6deg); }
+  90% { opacity: 1; }
+  100% { transform: translate(112vw, 0) rotate(10deg); top: var(--ey); opacity: 0; }
+}
+
+/* ---------- intro ---------- */
+.gang-intro { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 6vw; text-align: center; z-index: 4; }
+.gang-shout {
+  margin: 0; font-weight: 900; letter-spacing: 0.01em; line-height: 1.12;
+  font-size: clamp(30px, 9vw, 64px);
+  background: linear-gradient(100deg, #b13c8f, #8a4fe0 55%, #d9822b);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 #fff) drop-shadow(0 6px 18px rgba(170, 80, 170, 0.3));
+  animation: gang-pop-in 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both, gang-wobble 2.4s 0.6s ease-in-out infinite;
+}
+.gang-shout--1 { font-family: 'Dancing Script', cursive; font-weight: 600; font-size: clamp(34px, 10vw, 70px); }
+.gang-shout--2 { font-size: clamp(24px, 6.6vw, 46px); max-width: 16ch; }
+@keyframes gang-pop-in { 0% { opacity: 0; transform: scale(0.3) rotate(-8deg); } 100% { opacity: 1; transform: none; } }
+@keyframes gang-wobble { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg) scale(1.03); } }
+
+.gang-stamp {
+  margin: 0; padding: 0.35em 0.6em; border: 5px solid #d43a7c; border-radius: 12px;
+  color: #d43a7c; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: clamp(24px, 7.4vw, 52px); line-height: 1.1; max-width: 13ch;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6), 0 14px 40px rgba(180, 60, 120, 0.25);
+  transform: rotate(-8deg);
+  animation: gang-stamp 0.55s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+}
+@keyframes gang-stamp { 0% { opacity: 0; transform: rotate(-8deg) scale(2.6); } 100% { opacity: 1; transform: rotate(-8deg) scale(1); } }
+
+.gang-title {
+  margin: 0; font-family: 'Dancing Script', cursive; font-weight: 600; line-height: 1.08;
+  font-size: clamp(42px, 12vw, 92px); color: #7d2f9e;
+  text-shadow: 0 2px 0 #fff, 0 0 28px rgba(255, 190, 120, 0.8);
+}
+.gang-title__word { display: inline-block; animation: gang-pop-in 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.gang-title__heart { display: inline-block; animation: gang-beat 1.1s 0.8s ease-in-out infinite; }
+@keyframes gang-beat { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.25); } 60% { transform: scale(0.95); } }
+
+/* empty colourful frames floating in, before the evidence */
+.gang-frames { position: absolute; inset: 0; pointer-events: none; z-index: -1; }
+.gang-frame {
+  position: absolute; width: 26vmin; aspect-ratio: 4 / 5; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.45); border: 8px solid #fff;
+  box-shadow: 0 10px 30px rgba(120, 50, 140, 0.18), inset 0 0 0 3px var(--c);
+  animation: gang-float-in 1.4s cubic-bezier(0.2, 1.3, 0.4, 1) both, gang-bob 4s 1.4s ease-in-out infinite;
+}
+.gang-frame--a { --c: #ffb3e0; left: 6%; top: 10%; --rot: -12deg; }
+.gang-frame--b { --c: #c9b8ff; right: 5%; top: 16%; --rot: 9deg; animation-delay: 0.5s, 1.9s; }
+.gang-frame--c { --c: #ffd9a0; left: 30%; bottom: 7%; --rot: 4deg; animation-delay: 1s, 2.4s; width: 22vmin; }
+@keyframes gang-float-in { 0% { opacity: 0; transform: translateY(40vh) rotate(calc(var(--rot) * -2)); } 100% { opacity: 1; transform: rotate(var(--rot)); } }
+@keyframes gang-bob { 0%, 100% { transform: rotate(var(--rot)) translateY(0); } 50% { transform: rotate(calc(var(--rot) * -0.6)) translateY(-10px) scale(1.03); } }
+
+/* ---------- the board (cards waiting at the edges) and the collage ---------- */
+.gang-board { position: absolute; inset: calc(10px + var(--safe-top)) 8px calc(10px + var(--safe-bottom)); z-index: 2; }
+.gang-thumb {
+  position: absolute; left: var(--x); top: var(--y); width: var(--w);
+  padding: 5px 5px 14px; border: none; border-radius: 6px; background: #fff; cursor: pointer;
+  box-shadow: 0 0 0 3px var(--tint), 0 10px 24px rgba(90, 30, 110, 0.22);
+  transform: rotate(var(--r)); opacity: 0.6;
+  transition: left 1.1s cubic-bezier(0.3, 1.2, 0.4, 1), top 1.1s cubic-bezier(0.3, 1.2, 0.4, 1), width 1.1s ease, transform 1.1s ease, opacity 0.8s ease;
+  transition-delay: calc(var(--i) * 0.08s);
+  animation: gang-thumb-in 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.gang-thumb img { display: block; width: 100%; height: auto; border-radius: 3px; }
+@keyframes gang-thumb-in { from { opacity: 0; scale: 0.4; } }
+.is-collage .gang-thumb { left: var(--px); top: var(--py); width: var(--pw); opacity: 1; transform: rotate(var(--pr)); animation: gang-bob-thumb 5s calc(1.2s + var(--i) * 0.4s) ease-in-out infinite; }
+.is-collage .gang-thumb.is-wide { width: calc(var(--pw) * 0.92); }
+@keyframes gang-bob-thumb { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@media (orientation: landscape) {
+  .is-collage .gang-thumb { left: var(--lx); top: var(--ly); width: var(--lw); transform: rotate(var(--lr)); }
+  .is-collage .gang-thumb.is-wide { width: var(--lw); }
+}
+.gang-thumb:focus-visible { outline: 3px solid #b13c8f; outline-offset: 3px; }
+
+/* ---------- the photo on stage ---------- */
+.gang-stage {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: calc(56px + var(--safe-top)) 5vw calc(18px + var(--safe-bottom));
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 245, 252, 0.7), rgba(255, 240, 250, 0.2) 65%);
+}
+.gang-card {
+  position: relative; margin: 0; width: fit-content;
+  padding: 10px 10px 12px; border-radius: 10px; background: #fff;
+  box-shadow: 0 0 0 4px var(--tint), 0 18px 46px rgba(90, 30, 110, 0.28);
+  max-width: min(84vw, 520px);
+}
+.gang-card.is-wide { max-width: min(92vw, 720px); }
+.gang-card__tap { display: block; padding: 0; border: none; background: none; cursor: zoom-in; border-radius: 6px; }
+.gang-card__img { display: block; max-width: 100%; max-height: 52vh; width: auto; height: auto; border-radius: 6px; }
+.gang-card.is-wide .gang-card__img { max-height: 44vh; }
+.gang-tape { position: absolute; top: -12px; width: 74px; height: 24px; background: rgba(255, 214, 160, 0.78); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06); }
+.gang-tape--l { left: -14px; transform: rotate(-32deg); }
+.gang-tape--r { right: -14px; transform: rotate(30deg); background: rgba(201, 184, 255, 0.8); }
+.gang-sticker {
+  position: absolute; font-size: clamp(30px, 8vw, 46px); line-height: 1; pointer-events: none;
+  transform: translate(-50%, -50%) rotate(var(--r));
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.18));
+  animation: gang-sticker 0.5s cubic-bezier(0.2, 1.8, 0.4, 1) both, gang-sticker-bob 2.6s 1.4s ease-in-out infinite;
+}
+@keyframes gang-sticker { from { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(-40deg); } }
+@keyframes gang-sticker-bob { 0%, 100% { transform: translate(-50%, -50%) rotate(var(--r)); } 50% { transform: translate(-50%, -60%) rotate(calc(var(--r) * -1)); } }
+.gang-bubble {
+  /* the bubble never widens the card: the photo sets its width */
+  position: relative; contain: inline-size; box-sizing: border-box;
+  width: calc(100% + 20px); margin: 16px -10px 0; padding: 10px 16px;
+  font-family: 'Dancing Script', cursive; font-weight: 600; font-size: clamp(20px, 5.4vw, 28px); line-height: 1.2; text-align: center;
+  color: #5c2361; background: #fff8fd; border-radius: 18px;
+  box-shadow: 0 0 0 2px var(--tint), 0 8px 18px rgba(90, 30, 110, 0.15);
+  animation: gang-pop-in 0.5s 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.gang-bubble::before {
+  content: ''; position: absolute; top: -9px; left: 50%; width: 16px; height: 16px; margin-left: -8px;
+  background: inherit; transform: rotate(45deg); box-shadow: -2px -2px 0 0 var(--tint);
+}
+/* a different entrance for every photo */
+.gang-card--swing { transform-origin: 50% -20%; animation: gang-swing 1.3s cubic-bezier(0.3, 1.4, 0.4, 1) both; }
+.gang-card--drop { animation: gang-drop 1s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.gang-card--spin { animation: gang-spin 1s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.gang-card--slide { animation: gang-slide 1s cubic-bezier(0.25, 1.4, 0.45, 1) both; }
+.gang-card--zoom { animation: gang-zoom 0.9s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+@keyframes gang-swing { 0% { opacity: 0; transform: rotate(-35deg) translateY(-30vh); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-3deg); } 100% { opacity: 1; transform: rotate(-2deg); } }
+@keyframes gang-drop { 0% { opacity: 0; transform: translateY(-90vh) rotate(10deg); } 70% { transform: translateY(2vh) rotate(-2deg) scaleY(0.96); } 100% { opacity: 1; transform: rotate(2deg); } }
+@keyframes gang-spin { 0% { opacity: 0; transform: scale(0.2) rotate(-200deg); } 100% { opacity: 1; transform: rotate(-1.5deg); } }
+@keyframes gang-slide { 0% { opacity: 0; transform: translateX(-110vw) rotate(-14deg); } 75% { transform: translateX(3vw) rotate(4deg); } 100% { opacity: 1; transform: rotate(1.5deg); } }
+@keyframes gang-zoom { 0% { opacity: 0; transform: scale(2.4) rotate(6deg); } 100% { opacity: 1; transform: rotate(-1deg); } }
+
+.gang-nav { display: flex; align-items: center; gap: 16px; animation: gang-fade 0.6s 1s ease both; }
+.gang-count { min-width: 3.5em; text-align: center; font-weight: 700; color: #7d2f9e; letter-spacing: 0.08em; }
+.gang-round {
+  display: grid; place-items: center; width: 46px; height: 46px; padding: 0 0 3px; border-radius: 50%;
+  border: 2px solid #fff; background: linear-gradient(140deg, #c48bff, #ff8fc8); color: #fff;
+  font-size: 28px; line-height: 1; cursor: pointer; box-shadow: 0 6px 14px rgba(140, 50, 150, 0.3);
+}
+.gang-round:disabled { opacity: 0.35; cursor: default; }
+.gang-round:active:not(:disabled) { transform: scale(0.92); }
+.gang-pill {
+  min-height: 46px; padding: 10px 22px; border-radius: 999px; border: 2px solid #fff; cursor: pointer;
+  background: linear-gradient(100deg, #ff8fc8, #b77bff 60%, #ffb86b); color: #fff;
+  font: 700 clamp(14px, 3.9vw, 17px) / 1.2 var(--sans); letter-spacing: 0.02em;
+  box-shadow: 0 8px 20px rgba(160, 60, 150, 0.32);
+  animation: gang-fade 0.6s 1.3s ease both;
+}
+.gang-pill:active { transform: scale(0.96); }
+@keyframes gang-fade { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- the collage words ---------- */
+.gang-words {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+  display: grid; justify-items: center; align-content: end;
+  min-height: 42%; padding: 26px 6vw calc(22px + var(--safe-bottom)); text-align: center;
+  background: linear-gradient(180deg, transparent, rgba(255, 240, 250, 0.9) 30%, rgba(246, 234, 255, 0.97));
+}
+.gang-pairs { display: grid; width: 100%; }
+.gang-pair {
+  grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.gang-pair.is-past { opacity: 0; transform: translateY(-16px); }
+.gang-line {
+  margin: 0; opacity: 0; transform: translateY(14px) scale(0.92);
+  transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.2, 1.5, 0.4, 1);
+  font-family: 'Dancing Script', cursive; font-weight: 600; color: #6a2b78;
+  font-size: clamp(24px, 6.4vw, 38px); line-height: 1.18; max-width: 22ch;
+}
+.gang-line.is-on { opacity: 1; transform: none; }
+.gang-line--1, .gang-line--5 {
+  font-family: var(--sans); font-weight: 900; font-size: clamp(22px, 6vw, 38px); max-width: 18ch;
+  background: linear-gradient(100deg, #c2307f, #7d3ee0 60%, #d9822b); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.gang-emoji { -webkit-text-fill-color: initial; color: initial; background: none; display: inline-block; }
+.gang-line--1.is-on, .gang-line--5.is-on { animation: gang-wobble 2.2s 0.8s ease-in-out infinite; }
+.gang-line--3 { color: #c2307f; font-size: clamp(30px, 8vw, 48px); }
+.gang-end { margin-top: 14px; display: grid; justify-items: center; gap: 10px; opacity: 0; transition: opacity 0.8s ease; pointer-events: none; }
+.gang-end.is-on { opacity: 1; pointer-events: auto; }
+.gang-end .gang-pill { animation: none; }
+.gang-end__more { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
+.gang .text-btn { color: #7d2f9e; min-height: 40px; }
+
+/* ---------- confetti ---------- */
+.gang-confetti { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
+.gang-confetti i {
+  position: absolute; top: -4vh; width: 9px; height: 14px; border-radius: 2px;
+  animation: gang-confetti linear both;
+}
+.gang-confetti i.is-round { width: 9px; height: 9px; border-radius: 50%; }
+@keyframes gang-confetti {
+  0% { transform: translate(0, 0) rotate(var(--rot)); opacity: 1; }
+  100% { transform: translate(var(--drift), 108vh) rotate(calc(var(--rot) + 540deg)); opacity: 0.9; }
+}
+
+/* ---------- the photo opened big ---------- */
+.gang-lb {
+  position: absolute; inset: 0; z-index: 9;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: calc(16px + var(--safe-top)) 4vw calc(16px + var(--safe-bottom));
+  background: rgba(60, 20, 80, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: gang-in 0.3s ease both;
+}
+.gang-lb__card {
+  position: relative; margin: 0; padding: 10px; border-radius: 12px; background: #fff;
+  box-shadow: 0 0 0 5px var(--tint), 0 24px 60px rgba(0, 0, 0, 0.35);
+  animation: gang-lb-bounce 0.75s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+.gang-lb__img { display: block; max-width: 88vw; max-height: 64vh; width: auto; height: auto; border-radius: 6px; }
+@keyframes gang-lb-bounce { 0% { transform: scale(0.35); opacity: 0; } 55% { transform: scale(1.06); opacity: 1; } 75% { transform: scale(0.97); } 100% { transform: scale(1); } }
+.gang-lb__caption { contain: inline-size; margin: 10px 4px 2px; font: 600 clamp(19px, 5vw, 26px) / 1.2 'Dancing Script', cursive; color: #5c2361; text-align: center; }
+.gang-lb__haha {
+  position: absolute; top: -26px; right: 0; padding: 6px 14px; border-radius: 14px;
+  background: #ffe36e; color: #b0306f; font-weight: 900; font-size: clamp(18px, 5vw, 26px); letter-spacing: 0.04em;
+  box-shadow: 0 6px 14px rgba(150, 60, 40, 0.3); transform: rotate(10deg);
+  animation: gang-haha 1.2s 0.35s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+@keyframes gang-haha { 0% { opacity: 0; transform: rotate(10deg) scale(0); } 40% { opacity: 1; transform: rotate(-6deg) scale(1.25); } 60% { transform: rotate(8deg) scale(0.95); } 100% { opacity: 1; transform: rotate(10deg) scale(1); } }
+.gang-lb__sticker { position: absolute; font-size: clamp(26px, 7vw, 40px); pointer-events: none; animation: gang-burst 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.gang-lb__sticker--0 { left: -4px; top: 12%; --dx: -6px; animation-delay: 0.25s; }
+.gang-lb__sticker--1 { right: -4px; top: 40%; --dx: 6px; animation-delay: 0.35s; }
+.gang-lb__sticker--2 { left: -4px; bottom: 18%; --dx: -6px; animation-delay: 0.45s; }
+.gang-lb__sticker--3 { right: 18%; bottom: -18px; --dx: 10px; animation-delay: 0.55s; }
+.gang-lb__sticker--4 { left: 30%; top: -20px; --dx: -10px; animation-delay: 0.3s; }
+.gang-lb__sticker--5 { right: -4px; bottom: 6%; --dx: 6px; animation-delay: 0.65s; }
+@keyframes gang-burst { 0% { opacity: 0; transform: translate(0, 0) scale(0); } 100% { opacity: 1; transform: translate(var(--dx), 0) scale(1); } }
+.gang-lb__bar { display: flex; gap: 22px; }
+.gang-round--close { background: #fff; color: #7d2f9e; border-color: #e7c8ff; }
+
+/* ---------- controls on top ---------- */
+.gang-skip { position: absolute; z-index: 8; top: calc(16px + var(--safe-top)); left: calc(16px + var(--safe-left)); background: rgba(255, 255, 255, 0.6); border-radius: 999px; padding: 6px 16px; }
+.gang-track {
+  position: absolute; z-index: 8; left: 50%; top: calc(22px + var(--safe-top)); transform: translateX(-50%);
+  margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.6);
+  font-size: 12px; color: #7d2f9e; white-space: nowrap; max-width: 60vw; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* short landscape phones: everything a little smaller */
+@media (max-height: 520px) {
+  .gang-card__img { max-height: 46vh; }
+  .gang-card.is-wide .gang-card__img { max-height: 40vh; }
+  .gang-bubble { margin-top: 8px; font-size: 18px; }
+  .gang-words { min-height: 48%; padding-top: 10px; }
+  .gang-line { font-size: 22px; }
+}
+
+/* phones held sideways: caption beside the photo, controls on the right */
+.gang-controls { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .gang-stage { flex-direction: row; gap: 4vw; padding-top: calc(12px + var(--safe-top)); padding-bottom: calc(12px + var(--safe-bottom)); }
+  .gang-card, .gang-card.is-wide { display: flex; align-items: center; gap: 16px; max-width: 72vw; }
+  .gang-card__tap { flex: none; }
+  .gang-card__img { max-height: 76vh; max-width: 40vw; }
+  .gang-card.is-wide .gang-card__img { max-height: 70vh; max-width: 46vw; }
+  .gang-bubble { contain: none; width: auto; max-width: 24vw; margin: 0 6px 0 0; font-size: 19px; }
+  .gang-bubble::before { top: 50%; left: -8px; margin: -8px 0 0; box-shadow: -2px 2px 0 0 var(--tint); }
+  .gang-sticker { font-size: 30px; }
+}
+
+/* reduced motion: no flying, bouncing or wobbling — things simply fade in */
+.gang--calm .gang-fly, .gang--calm .gang-glow { animation: none; }
+.gang--calm *, .gang--calm *::before { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.3s !important; transition-delay: 0s !important; }
+.gang--calm .gang-card, .gang--calm .gang-shout, .gang--calm .gang-title__word, .gang--calm .gang-sticker, .gang--calm .gang-lb__card { animation: gang-in 0.4s ease both !important; }

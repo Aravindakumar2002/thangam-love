@@ -15,12 +15,13 @@ type Chapter = 'entrance' | 'love' | 'keepsake'
 
 /**
  * `?keepsake` opens the keepsake page. `?chapter=love` opens Phase 2 directly,
- * `?chapter=celebration` Phase 3 and `?chapter=eternal` Phase 4 (handy for testing).
+ * `?chapter=celebration` Phase 3, `?chapter=eternal` Phase 4 and `?chapter=gang` the bonus
+ * scrapbook over Phase 4's final screen (handy for testing).
  */
 const initialChapter = (): Chapter => {
   const q = new URLSearchParams(location.search)
   if (q.has('keepsake')) return 'keepsake'
-  return ['love', 'celebration', 'eternal'].includes(q.get('chapter') ?? '') ? 'love' : 'entrance'
+  return ['love', 'celebration', 'eternal', 'gang'].includes(q.get('chapter') ?? '') ? 'love' : 'entrance'
 }
 if (initialChapter() === 'love') void loadLoveStory().then((m) => m.resetLoveStory())
 

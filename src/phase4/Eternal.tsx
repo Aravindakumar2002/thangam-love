@@ -1,19 +1,27 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { ErrorBoundary } from '../components/ui/ErrorBoundary'
+import { score } from '../phase2/audio/loveScore'
 import { fx } from '../phase3/fx'
 import { useEternal, eternal } from './eternalStore'
 import { devTimeline, finishMessage, makeWish, setCalm4, skipCinematic4, startEternal, stopEternal } from './flow4'
+import { gang, openGang, useGang } from '../bonus/gangStore'
 import { fx4 } from './fx4'
 import { BIRTHDAY_LINE, MESSAGE, REVEAL_LINES, THANK_YOU, WISH_HINT } from './content'
 import { FlatEternal } from './ui/FlatEternal'
 import './eternal.css'
 
-export { startEternal, stopEternal } from './flow4'
+export { startEternal, startEternalAtEnd, stopEternal } from './flow4'
+export { openGang } from '../bonus/gangStore'
 export { eternal } from './eternalStore'
 
 // the keepsake page is its own small chunk, fetched once the final reveal begins
 export const loadKeepsake = () => import('../keepsake/Keepsake')
 const Keepsake = lazy(() => loadKeepsake().then((m) => ({ default: m.Keepsake })))
+// the bonus scrapbook ("Harsu & her crazy gang"), its own small chunk too
+const loadGang = () => import('../bonus/Gang')
+const Gang = lazy(loadGang)
+/** How long the final birthday screen rests before the bonus surprise opens by itself (once). */
+const GANG_AFTER_MS = 9000
 
 const KEEPSAKE_PARAM = 'keepsake'
 /** Unmount stops the chapter, deferred so React's development double-mount doesn't stop it. */
@@ -124,6 +132,7 @@ function FinalLines({ onKeepsake, onReplayAll }: { onKeepsake: () => void; onRep
         <p className={`e-final__wish ${step >= 3 ? 'is-on' : ''}`}>{BIRTHDAY_LINE}</p>
         <div className={`e-final__actions ${act ? 'is-on' : ''}`} aria-hidden={!act}>
           <button className="ghost-btn e-keep-btn" onClick={onKeepsake} tabIndex={act ? 0 : -1}>KEEP THIS LITTLE UNIVERSE FOREVER ❤️</button>
+          <button className="text-btn e-gang-btn" onClick={openGang} tabIndex={act ? 0 : -1}>Psst... one more surprise 😂</button>
           <div className="e-final__more">
             <button className="text-btn" onClick={() => startEternal({ direct: true })} tabIndex={act ? 0 : -1}>Relive this chapter</button>
             {onReplayAll && <button className="text-btn" onClick={onReplayAll} tabIndex={act ? 0 : -1}>Start from the very beginning</button>}
@@ -158,11 +167,18 @@ export function Eternal({ webgl, calm, onReplayAll }: EternalProps) {
   useEffect(() => setCalm4(calm), [calm])
   useEffect(() => {
     window.clearTimeout(pendingStop)
-    return () => { pendingStop = window.setTimeout(stopEternal, 0) }
+    return () => { pendingStop = window.setTimeout(() => { stopEternal(); gang.set({ open: false, covered: false }) }, 0) }
   }, [])
-  useEffect(() => { if (scene === 'reveal') void loadKeepsake() }, [scene])
+  useEffect(() => { if (scene === 'reveal') { void loadKeepsake(); void loadGang() } }, [scene])
+  const gangOpen = useGang((s) => s.open)
+  // after the final birthday screen has rested a while: "WAITTT... before you leave" (only once)
   useEffect(() => {
-    if (import.meta.env.DEV) (window as unknown as { __eternal?: unknown }).__eternal = { eternal, fx4, startEternal, makeWish, finishMessage, skipCinematic4, devTimeline }
+    if (finalStep < 4 || keepsake || gang.get().seen) return
+    const t = window.setTimeout(openGang, GANG_AFTER_MS)
+    return () => window.clearTimeout(t)
+  }, [finalStep, keepsake])
+  useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __eternal?: unknown }).__eternal = { eternal, fx4, startEternal, makeWish, finishMessage, skipCinematic4, devTimeline, score, gang }
   }, [])
 
   // the keepsake has its own address (?keepsake), so the browser's Back closes it and the link can be shared
@@ -199,6 +215,13 @@ export function Eternal({ webgl, calm, onReplayAll }: EternalProps) {
       <WishPrompt />
       <FinalLines onKeepsake={openKeepsake} onReplayAll={onReplayAll} />
       {cinematic && <button className="text-btn celeb-skip" onClick={skipCinematic4}>Skip ›</button>}
+      {gangOpen && (
+        <ErrorBoundary onError={(r) => { console.warn('[Eternal] bonus chapter failed to load:', r); gang.set({ open: false, covered: false }) }}>
+          <Suspense fallback={null}>
+            <Gang />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       {keepsake && (
         <ErrorBoundary onError={(r) => { console.warn('[Eternal] keepsake failed to load:', r); eternal.set({ keepsake: false }) }}>
           <Suspense fallback={<div className="keepsake-boot" aria-hidden="true" />}>

@@ -81,6 +81,27 @@ Testing: `?chapter=celebration` opens Phase 3 directly; add `&nowebgl` for the 2
 
 **Fonts:** Dancing Script (letter) via `@fontsource/dancing-script`, SIL Open Font License.
 
+## Bonus — Harsu & her crazy gang 😂❤️
+
+A light 2D scrapbook that opens by itself nine seconds after Phase 4's final birthday screen
+(once per visit; the "Psst... one more surprise 😂" button there reopens it). It runs about 45
+seconds: the "secret evidence" intro, the five friendship photos one by one (tap any photo to
+open it big), a collage with the closing lines, then it fades back to the birthday screen.
+"Skip ›" jumps to the end. Open it directly with `?chapter=gang`.
+
+- **Photos:** the five originals are kept untouched in `photos-source/gang/`.
+  `node scripts/process-gang.mjs` turns them upright, crops the phone bars and gallery controls,
+  enhances them gently (no face retouching) and writes `public/gang/`. The captions and their
+  order are in `src/bonus/content.ts`.
+- **Music:** the site's own original score keeps playing without a restart and moves into a
+  Tamil-film-style love theme: bamboo flute, violin, acoustic guitar, piano, strings and a
+  tanpura drone. The rare pop, boing or giggle effects dip the music slightly while they play.
+- **Using your own track:** add a Tamil instrumental that you have the rights to play on a
+  website. Copy the file into `public/audio/gang/` and create `public/audio/gang/track.json`:
+  `{ "src": "your-file.mp3", "title": "Song name · Artist" }`. The track then plays in this
+  chapter instead of the synthesised theme, under the same mute button, and its title is shown.
+  If the file is missing or can't play, the original theme plays instead.
+
 ## Run
 
 ```powershell

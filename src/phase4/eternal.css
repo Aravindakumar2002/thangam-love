@@ -204,3 +204,11 @@
   background: radial-gradient(ellipse at center, rgba(40, 12, 60, 0.32), transparent 68%);
   z-index: -1;
 }
+
+/* the way into the bonus scrapbook, on the final birthday screen */
+.e-final__actions .e-gang-btn {
+  color: #ffe3a6; font-weight: 600; letter-spacing: 0.06em;
+  animation: e-gang-wiggle 3.2s 1.5s ease-in-out infinite;
+}
+@keyframes e-gang-wiggle { 0%, 82%, 100% { transform: rotate(0); } 86% { transform: rotate(-3deg) scale(1.05); } 90% { transform: rotate(3deg) scale(1.05); } 94% { transform: rotate(-2deg); } }
+.eternal--calm .e-gang-btn { animation: none; }

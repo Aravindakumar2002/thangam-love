@@ -25,7 +25,8 @@ const loadEternal = () => import('../phase4/Eternal')
 const Eternal = lazy(() => loadEternal().then((m) => ({ default: m.Eternal })))
 
 /** `?chapter=eternal` opens Phase 4 directly (handy for testing). */
-const startInEternal = () => new URLSearchParams(location.search).get('chapter') === 'eternal'
+const chapterParam = () => new URLSearchParams(location.search).get('chapter')
+const startInEternal = () => chapterParam() === 'eternal' || chapterParam() === 'gang'
 
 export interface CelebrationProps {
   /** Called once the celebration is ready to be seen (the host fades Phase 2 away). */
@@ -92,7 +93,9 @@ export function Celebration({ onShown, onReplayAll }: CelebrationProps) {
       // a remount (StrictMode, or the flat page mounting twice) must not start the chapter again
       if (celeb.get().eternalWanted) return
       celeb.set({ ready: true, eternalWanted: true })
-      void loadEternal().then((m) => m.startEternal({ direct: true }))
+      // ?chapter=gang opens the bonus scrapbook over Phase 4's final screen
+      if (chapterParam() === 'gang') void loadEternal().then((m) => { m.startEternalAtEnd(); m.openGang() })
+      else void loadEternal().then((m) => m.startEternal({ direct: true }))
       return
     }
     startCelebration()
