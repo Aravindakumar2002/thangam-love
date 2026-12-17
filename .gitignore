@@ -5,3 +5,6 @@ dist
 .claude/
 photos-source/
 generated-source/
+
+.vercel
+.env*

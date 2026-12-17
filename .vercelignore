@@ -1,0 +1,7 @@
+# Never upload these with `vercel deploy` (originals, local builds, secrets)
+photos-source
+generated-source
+dist
+.claude
+.env*
+node_modules
