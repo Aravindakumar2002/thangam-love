@@ -63,6 +63,10 @@ const SECTIONS: Section[] = [
   { flute: null, strings: 0.4, piano: 0.85 },
 ]
 
+/** Arrangement moods (see setMood). */
+export type ScoreMood = 'journey' | 'letter' | 'celebrate' | 'dawn'
+const MOOD_DUCK: Record<ScoreMood, number> = { journey: 1, celebrate: 1, letter: 0.5, dawn: 0.78 }
+
 /** Lighter arrangement for low-end devices (fewer simultaneous oscillators). */
 export interface ScoreOptions { lite?: boolean }
 
@@ -86,7 +90,9 @@ class LoveScore {
   private energy = 0
   /** Music duck (letter mode lowers the music under the words). */
   private duck: GainNode | null = null
-  private mood: 'journey' | 'letter' | 'celebrate' = 'journey'
+  private mood: ScoreMood = 'journey'
+  /** Extra level on top of the mood's (Phase 4 lets the music breathe out and back in). */
+  private level = 1
   private fluteAmp = 1
   private ambience: { gain: GainNode; nodes: AudioScheduledSourceNode[]; timer: number } | null = null
 
@@ -127,7 +133,7 @@ class LoveScore {
     this.musicBus = ctx.createGain()
     this.musicBus.gain.value = this.musicOn ? 1 : 0
     this.duck = ctx.createGain()
-    this.duck.gain.value = this.mood === 'letter' ? 0.5 : 1
+    this.duck.gain.value = MOOD_DUCK[this.mood] * this.level
     this.musicBus.connect(this.duck)
     this.duck.connect(this.master)
     this.duck.connect(this.reverb)
@@ -185,15 +191,29 @@ class LoveScore {
   /**
    * Mood of the arrangement, changed smoothly (never restarts the music):
    *  journey / celebrate — the full arrangement;
-   *  letter — music lowered under the words, a softer flute and warm strings, a gentle ambient air.
+   *  letter — music lowered under the words, a softer flute and warm strings, a gentle ambient air;
+   *  dawn — the final chapter: a little quieter, tender piano and flute, gentle strings.
    */
-  setMood(mood: 'journey' | 'letter' | 'celebrate') {
+  setMood(mood: ScoreMood) {
     if (mood === this.mood) return
     this.mood = mood
-    this.fluteAmp = mood === 'letter' ? 0.55 : 1
-    if (this.ctx && this.duck) this.duck.gain.setTargetAtTime(mood === 'letter' ? 0.5 : 1, this.ctx.currentTime, 1.4)
+    this.fluteAmp = mood === 'letter' ? 0.55 : mood === 'dawn' ? 0.8 : 1
+    this.applyDuck(1.4)
     if (mood === 'letter') this.startAmbience()
     else this.stopAmbience()
+  }
+
+  /**
+   * Let the music breathe without restarting it: 1 is the mood's own level, lower values fade it
+   * gently (e.g. 0.45 while the universe falls silent), and back. `seconds` is the time constant.
+   */
+  setLevel(level: number, seconds = 2) {
+    this.level = Math.min(1.2, Math.max(0, level))
+    this.applyDuck(seconds)
+  }
+
+  private applyDuck(seconds: number) {
+    if (this.ctx && this.duck) this.duck.gain.setTargetAtTime(MOOD_DUCK[this.mood] * this.level, this.ctx.currentTime, seconds)
   }
 
   /** Soft night air with the occasional far-away chime, under the letter. */
@@ -372,6 +392,7 @@ class LoveScore {
     this.energy = 0
     this.duck = null
     this.mood = 'journey'
+    this.level = 1
     this.fluteAmp = 1
     window.setTimeout(() => {
       drone?.nodes.forEach((n) => { try { n.stop() } catch { /* stopped */ } })
@@ -396,6 +417,8 @@ class LoveScore {
     if (this.finale) return { flute: PHRASE_B, strings: 1.25, piano: 0.8 }
     // the letter: piano and warm strings carry it, the flute sings softly every other phrase
     if (this.mood === 'letter') return { flute: Math.floor(bar / 8) % 2 ? PHRASE_A : null, strings: 0.7, piano: 0.62 }
+    // the final chapter: tender piano, the flute alternating its two themes, strings that grow with it
+    if (this.mood === 'dawn') return { flute: Math.floor(bar / 8) % 2 ? PHRASE_B : PHRASE_A, strings: 0.35 + this.energy * 0.5, piano: 0.72 }
     const s = Math.floor(bar / 8)
     const sec = s === 0 ? SECTIONS[0] : SECTIONS[1 + ((s - 1) % (SECTIONS.length - 1))]
     return this.energy > 0 ? { ...sec, strings: Math.max(sec.strings, this.energy * 0.7) } : sec

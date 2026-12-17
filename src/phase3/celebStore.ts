@@ -1,7 +1,7 @@
 import { createStore, useStore } from '../lib/store'
 
-/** The five scenes of the celebration, in order. */
-export type CelebScene = 'castle' | 'cake' | 'gift' | 'letter' | 'sky'
+/** The five scenes of the celebration, in order; then 'eternal' while Phase 4 plays in this world. */
+export type CelebScene = 'castle' | 'cake' | 'gift' | 'letter' | 'sky' | 'eternal'
 
 /** What the visitor can do right now (drives the tap hint and what a tap means). */
 export type CelebPrompt = 'blow' | 'gift' | null
@@ -28,6 +28,8 @@ export interface CelebState {
   finalStep: number
   /** Bumped on every replay so scenes restart cleanly. */
   run: number
+  /** Phase 4's code and 3D additions are wanted (fetched and compiled while the finale plays). */
+  eternalWanted: boolean
 }
 
 export const initialCelebState = (): CelebState => ({
@@ -40,6 +42,7 @@ export const initialCelebState = (): CelebState => ({
   letter: false,
   finalStep: -1,
   run: 0,
+  eternalWanted: false,
 })
 
 /** Low-frequency state only. Per-frame values live in `fx` / `rig3` (see fx.ts). */

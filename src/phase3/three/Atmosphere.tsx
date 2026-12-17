@@ -72,6 +72,23 @@ export function CelebSky({ size, stars }: { size: number; stars: number }) {
   const mesh = useRef<THREE.Mesh>(null)
   const hemi = useRef<THREE.HemisphereLight>(null)
   const moon = useRef<THREE.DirectionalLight>(null)
+  // night → sunrise targets (Phase 4)
+  const dawnK = useMemo(() => ({
+    moonDir: new THREE.Vector3(-0.45, 0.55, -0.7).normalize(),
+    sunDir: new THREE.Vector3(0.62, 0.06, -1).normalize(), // = Phase 4's SUN_DIR
+    moonCol: new THREE.Color(1, 0.95, 1.05),
+    sunCol: new THREE.Color(1.4, 0.92, 0.6),
+    fogNight: new THREE.Color('#150828'),
+    fogDawn: new THREE.Color('#5a3466'),
+    skyNight: new THREE.Color('#b49cff'),
+    skyDawn: new THREE.Color('#ffc3cf'),
+    groundNight: new THREE.Color('#2b1342'),
+    groundDawn: new THREE.Color('#6a3a6e'),
+    keyNight: new THREE.Color('#d9c9ff'),
+    keyDawn: new THREE.Color('#ffc890'),
+    keyNightPos: new THREE.Vector3(-40, 70, 50),
+    keyDawnPos: new THREE.Vector3(18, 26, -140),
+  }), [])
   useFrame((state) => {
     mesh.current?.position.copy(state.camera.position)
     const u = material.uniforms
@@ -81,14 +98,41 @@ export function CelebSky({ size, stars }: { size: number; stars: number }) {
     ;(u.uMul.value as THREE.Color).setRGB(1 + warm * 0.25 + fx.rise * 0.1, 0.92 + warm * 0.1, 1.08 + fx.rise * 0.12)
     u.uTint.value = 0.45 + fx.rise * 0.25
     u.uSun.value = 0.55 * fx.reveal // a soft moon
-    atmosphere.starReveal = fx.reveal
+    // Phase 4: the night gives way to a golden, rose and lavender sunrise
+    const k = fx.dawn
+    if (k > 0) {
+      const mul = u.uMul.value as THREE.Color
+      mul.setRGB(mul.r + k * 0.2, mul.g + k * 0.04, mul.b - k * 0.04)
+      u.uTint.value = THREE.MathUtils.lerp(u.uTint.value, 0.85, k)
+      ;(u.uSunDir.value as THREE.Vector3).copy(dawnK.moonDir).lerp(dawnK.sunDir, Math.min(1, k * 1.6)).normalize()
+      ;(u.uSunColor.value as THREE.Color).copy(dawnK.moonCol).lerp(dawnK.sunCol, k)
+      u.uSunSize.value = 0.55 + k * 0.45
+      u.uSun.value = THREE.MathUtils.lerp(0.55 * fx.reveal, 0.42, k)
+    } else {
+      ;(u.uSunDir.value as THREE.Vector3).copy(dawnK.moonDir)
+      ;(u.uSunColor.value as THREE.Color).copy(dawnK.moonCol)
+      u.uSunSize.value = 0.55
+    }
+    atmosphere.starReveal = fx.reveal * (1 - k * 0.75)
     atmosphere.starBrightness = 0.9 + fx.constellation * 0.4
     atmosphere.glow = 1
     atmosphere.fogDensity = 0.006
-    if (hemi.current) hemi.current.intensity = 0.32 + fx.light * 0.12 + fx.bright * 0.18 + fx.warm * 0.1 + fx.lit * 0.04
-    if (moon.current) moon.current.intensity = 0.55 + fx.light * 0.1
+    if (hemi.current) {
+      hemi.current.intensity = 0.32 + fx.light * 0.12 + fx.bright * 0.18 + fx.warm * 0.1 + fx.lit * 0.04 + k * 0.3
+      hemi.current.color.copy(dawnK.skyNight).lerp(dawnK.skyDawn, k)
+      hemi.current.groundColor.copy(dawnK.groundNight).lerp(dawnK.groundDawn, k)
+    }
+    if (moon.current) {
+      moon.current.intensity = 0.55 + fx.light * 0.1 + k * 0.55
+      moon.current.color.copy(dawnK.keyNight).lerp(dawnK.keyDawn, k)
+      moon.current.position.copy(dawnK.keyNightPos).lerp(dawnK.keyDawnPos, k)
+    }
     const fog = state.scene.fog as THREE.FogExp2 | null
-    if (fog) fog.density = 0.0065 * (1 - fx.rise * 0.45)
+    if (fog) {
+      // the air clears at dawn, so the far horizon (and Phase 4's island) can be seen
+      fog.density = 0.0065 * (1 - fx.rise * 0.45) * (1 - k * 0.72)
+      fog.color.copy(dawnK.fogNight).lerp(dawnK.fogDawn, k)
+    }
   })
 
   return (

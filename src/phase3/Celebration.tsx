@@ -20,6 +20,12 @@ import './celebration.css'
 
 export const loadCelebrationCanvas = () => import('./three/CelebrationCanvas')
 const CelebrationCanvas = lazy(loadCelebrationCanvas)
+// Phase 4 (the eternal moment) continues in this same world; its code is fetched during the finale.
+const loadEternal = () => import('../phase4/Eternal')
+const Eternal = lazy(() => loadEternal().then((m) => ({ default: m.Eternal })))
+
+/** `?chapter=eternal` opens Phase 4 directly (handy for testing). */
+const startInEternal = () => new URLSearchParams(location.search).get('chapter') === 'eternal'
 
 export interface CelebrationProps {
   /** Called once the celebration is ready to be seen (the host fades Phase 2 away). */
@@ -82,6 +88,13 @@ export function Celebration({ onShown, onReplayAll }: CelebrationProps) {
     if (started.current) return
     started.current = true
     onShown?.()
+    if (startInEternal()) {
+      // a remount (StrictMode, or the flat page mounting twice) must not start the chapter again
+      if (celeb.get().eternalWanted) return
+      celeb.set({ ready: true, eternalWanted: true })
+      void loadEternal().then((m) => m.startEternal({ direct: true }))
+      return
+    }
     startCelebration()
   }, [onShown])
 
@@ -93,7 +106,18 @@ export function Celebration({ onShown, onReplayAll }: CelebrationProps) {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  useEffect(() => () => { stopFlow(); score.setMood('journey'); started.current = false }, [])
+  useEffect(() => () => { stopFlow(); score.setMood('journey'); score.setLevel(1); started.current = false }, [])
+  // as the finale's last words appear, fetch Phase 4 and let its world mount and compile behind them
+  useEffect(() => {
+    if (scene === 'sky' && finalStep >= 4) {
+      celeb.set({ eternalWanted: true })
+      void loadEternal()
+    }
+  }, [scene, finalStep])
+  const continueToEternal = useCallback(() => {
+    celeb.set({ eternalWanted: true })
+    void loadEternal().then((m) => m.startEternal())
+  }, [])
   useEffect(() => {
     if (import.meta.env.DEV) (window as unknown as { __celeb?: unknown }).__celeb = { celeb, fx, flow }
   }, [])
@@ -112,7 +136,8 @@ export function Celebration({ onShown, onReplayAll }: CelebrationProps) {
 
   const onFail = useCallback((r: string) => { console.warn('[Celebration] 3D unavailable, using 2D:', r); setFailed(r) }, [])
   const tap = () => { if (prompt === 'blow') blowCandles(); else if (prompt === 'gift') openGift() }
-  const cinematic = ready && !prompt && !letter && !(scene === 'sky' && finalStep >= 0)
+  const cinematic = ready && !prompt && !letter && !(scene === 'sky' && finalStep >= 0) && scene !== 'eternal'
+  const eternalWanted = useCeleb((s) => s.eternalWanted)
 
   return (
     <div ref={root} className={`celeb celeb--${scene} ${webgl ? '' : 'celeb--flat'} ${calm ? 'celeb--calm' : ''}`}>
@@ -136,7 +161,14 @@ export function Celebration({ onShown, onReplayAll }: CelebrationProps) {
         </button>
       )}
       <Letter calm={calm} />
-      <FinalWords onReplayAll={onReplayAll} />
+      <FinalWords onReplayAll={onReplayAll} onContinue={continueToEternal} />
+      {eternalWanted && (
+        <ErrorBoundary onError={(r) => console.warn('[Celebration] Phase 4 failed to load:', r)}>
+          <Suspense fallback={null}>
+            <Eternal webgl={webgl} calm={calm} onReplayAll={onReplayAll} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       {cinematic && <button className="text-btn celeb-skip" onClick={skipCinematic}>Skip ›</button>}
     </div>
   )
