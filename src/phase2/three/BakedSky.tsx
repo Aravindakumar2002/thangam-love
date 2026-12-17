@@ -11,7 +11,7 @@ import { scene2 } from '../director'
  * with a two-texture-lookup shader. Zone colour grading and the sun / moon are applied live.
  * The nebula's own animation was imperceptibly slow (0.004 / s), so nothing visible is lost.
  */
-function bakeSky(gl: THREE.WebGLRenderer, size: number, tint: number) {
+export function bakeSky(gl: THREE.WebGLRenderer, size: number, tint: number) {
   const rt = new THREE.WebGLCubeRenderTarget(size, {
     type: THREE.UnsignedByteType,
     colorSpace: THREE.SRGBColorSpace, // 8-bit sRGB storage keeps dark gradients free of banding

@@ -390,3 +390,23 @@
   .jw, .jplace, .jcap, .viewer__photo, .finale__line, .finale__reveal, .flat-photo { transition-duration: 0.6s !important; }
 }
 .love-boot { position: fixed; inset: 0; background: #030108; }
+
+/* the way on into Phase 3 */
+.love .ghost-btn.finale__celebrate {
+  flex-basis: 100%;
+  max-width: 420px;
+  color: #fff7fb;
+  background: linear-gradient(135deg, rgba(184, 70, 126, 0.9), rgba(123, 63, 176, 0.9));
+  border-color: rgba(255, 220, 240, 0.7);
+  box-shadow: 0 0 24px rgba(255, 160, 210, 0.35);
+}
+@media (max-width: 480px) {
+  .finale__actions { gap: 8px; }
+  .finale__actions .ghost-btn:not(.finale__celebrate) { padding: 10px 16px; font-size: 10px; min-height: 42px; }
+}
+
+/* Phase 3 is prepared behind the finale, then cross-fades in over it */
+.celeb-layer { position: absolute; inset: 0; z-index: 40; opacity: 0; pointer-events: none; transition: opacity 2.4s ease; }
+.celeb-layer.is-shown { opacity: 1; pointer-events: auto; }
+.love--celebrating .love-ui, .love--celebrating .finale { transition: opacity 1.6s ease; opacity: 0; pointer-events: none; }
+.love .love-top-controls { z-index: 60; }

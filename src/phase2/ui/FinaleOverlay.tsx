@@ -10,7 +10,7 @@ import { score } from '../audio/loveScore'
  *   step 2  Happy Birthday, My Love.
  *   step 3  buttons
  */
-export function FinaleOverlay({ calm, onReplay, cssHalo }: { calm: boolean; onReplay?: () => void; cssHalo: boolean }) {
+export function FinaleOverlay({ calm, onReplay, onCelebrate, cssHalo }: { calm: boolean; onReplay?: () => void; onCelebrate?: () => void; cssHalo: boolean }) {
   const stage = useLove((s) => s.stage)
   const ready = useLove((s) => s.finaleReady)
   const step = useLove((s) => s.finaleStep)
@@ -36,6 +36,7 @@ export function FinaleOverlay({ calm, onReplay, cssHalo }: { calm: boolean; onRe
         <p className={`finale__wish ${step >= 2 ? 'is-on' : ''}`}>Happy Birthday, My Love.</p>
       </div>
       <div className={`finale__actions ${step >= 3 ? 'is-on' : ''}`}>
+        {onCelebrate && <button className="ghost-btn finale__celebrate" onClick={onCelebrate} tabIndex={step >= 3 ? 0 : -1}>Continue to your celebration ✨</button>}
         <button className="ghost-btn" onClick={relive} tabIndex={step >= 3 ? 0 : -1}>Relive our memories</button>
         {onReplay && <button className="ghost-btn ghost-btn--quiet" onClick={onReplay} tabIndex={step >= 3 ? 0 : -1}>Start again from the beginning</button>}
       </div>

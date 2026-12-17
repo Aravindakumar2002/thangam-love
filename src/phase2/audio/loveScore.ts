@@ -84,6 +84,11 @@ class LoveScore {
   private volume = 0.55
   /** 0..1 how far along the journey: the strings grow gently as she travels. */
   private energy = 0
+  /** Music duck (letter mode lowers the music under the words). */
+  private duck: GainNode | null = null
+  private mood: 'journey' | 'letter' | 'celebrate' = 'journey'
+  private fluteAmp = 1
+  private ambience: { gain: GainNode; nodes: AudioScheduledSourceNode[]; timer: number } | null = null
 
   get started() { return this.ctx !== null }
   get running() { return this.ctx?.state === 'running' }
@@ -121,8 +126,11 @@ class LoveScore {
 
     this.musicBus = ctx.createGain()
     this.musicBus.gain.value = this.musicOn ? 1 : 0
-    this.musicBus.connect(this.master)
-    this.musicBus.connect(this.reverb)
+    this.duck = ctx.createGain()
+    this.duck.gain.value = this.mood === 'letter' ? 0.5 : 1
+    this.musicBus.connect(this.duck)
+    this.duck.connect(this.master)
+    this.duck.connect(this.reverb)
 
     this.sfxBus = ctx.createGain()
     this.sfxBus.gain.value = 0.7
@@ -173,6 +181,114 @@ class LoveScore {
    * so travelling between chapters never restarts or jolts the music.
    */
   setEnergy(e: number) { this.energy = Math.min(1, Math.max(0, e)) }
+
+  /**
+   * Mood of the arrangement, changed smoothly (never restarts the music):
+   *  journey / celebrate — the full arrangement;
+   *  letter — music lowered under the words, a softer flute and warm strings, a gentle ambient air.
+   */
+  setMood(mood: 'journey' | 'letter' | 'celebrate') {
+    if (mood === this.mood) return
+    this.mood = mood
+    this.fluteAmp = mood === 'letter' ? 0.55 : 1
+    if (this.ctx && this.duck) this.duck.gain.setTargetAtTime(mood === 'letter' ? 0.5 : 1, this.ctx.currentTime, 1.4)
+    if (mood === 'letter') this.startAmbience()
+    else this.stopAmbience()
+  }
+
+  /** Soft night air with the occasional far-away chime, under the letter. */
+  private startAmbience() {
+    const ctx = this.ctx
+    if (!ctx || !this.sfxBus || !this.noise || this.ambience) return
+    const gain = ctx.createGain()
+    gain.gain.value = 0
+    gain.gain.setTargetAtTime(this.lite ? 0.05 : 0.07, ctx.currentTime, 2)
+    gain.connect(this.sfxBus)
+    const src = ctx.createBufferSource()
+    src.buffer = this.noise
+    src.loop = true
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = 520
+    const lfo = ctx.createOscillator()
+    lfo.frequency.value = 0.07
+    const lfoGain = ctx.createGain()
+    lfoGain.gain.value = 180
+    lfo.connect(lfoGain).connect(lp.frequency)
+    src.connect(lp).connect(gain)
+    src.start()
+    lfo.start()
+    const timer = window.setInterval(() => {
+      if (!this.ctx || this.muted || Math.random() < 0.45) return
+      this.bell(this.ctx.currentTime + Math.random() * 0.5, [93, 95, 98, 100][(Math.random() * 4) | 0], 0.006, this.sfxBus!)
+    }, 2600)
+    this.ambience = { gain, nodes: [src, lfo], timer }
+  }
+
+  private stopAmbience() {
+    const a = this.ambience
+    const ctx = this.ctx
+    this.ambience = null
+    if (!a) return
+    window.clearInterval(a.timer)
+    if (ctx) a.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.8)
+    window.setTimeout(() => a.nodes.forEach((n) => { try { n.stop() } catch { /* stopped */ } }), 4000)
+  }
+
+  /** A soft breath of air: the candles being blown out. */
+  whoosh() {
+    const ctx = this.ctx
+    if (!ctx || !this.sfxBus || !this.noise || this.muted) return
+    const t = ctx.currentTime
+    const src = ctx.createBufferSource()
+    src.buffer = this.noise
+    const bp = ctx.createBiquadFilter()
+    bp.type = 'bandpass'
+    bp.Q.value = 0.7
+    bp.frequency.setValueAtTime(500, t)
+    bp.frequency.exponentialRampToValueAtTime(1500, t + 0.35)
+    bp.frequency.exponentialRampToValueAtTime(700, t + 0.9)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.09, t + 0.12)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0)
+    src.connect(bp).connect(g).connect(this.sfxBus)
+    src.start(t, 0, 1.05)
+  }
+
+  /** A distant, gentle firework: a soft low thump, then a faint crackle. `delay` in seconds. */
+  firework(delay = 0, volume = 1) {
+    const ctx = this.ctx
+    if (!ctx || !this.sfxBus || !this.noise || this.muted) return
+    const t = ctx.currentTime + delay
+    const src = ctx.createBufferSource()
+    src.buffer = this.noise
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.setValueAtTime(240, t)
+    lp.frequency.exponentialRampToValueAtTime(70, t + 0.5)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.16 * volume, t + 0.02)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7)
+    src.connect(lp).connect(g).connect(this.sfxBus)
+    src.start(t, Math.random() * 0.4, 0.75)
+    if (this.lite) return
+    for (let k = 0; k < 8; k++) {
+      const tk = t + 0.18 + Math.random() * 0.7
+      const c = ctx.createBufferSource()
+      c.buffer = this.noise
+      const hp = ctx.createBiquadFilter()
+      hp.type = 'highpass'
+      hp.frequency.value = 3500
+      const cg = ctx.createGain()
+      cg.gain.setValueAtTime(0, tk)
+      cg.gain.linearRampToValueAtTime(0.012 * volume, tk + 0.004)
+      cg.gain.exponentialRampToValueAtTime(0.0001, tk + 0.05)
+      c.connect(hp).connect(cg).connect(this.sfxBus)
+      c.start(tk, Math.random() * 0.5, 0.06)
+    }
+  }
 
   /** Big resolving chord with bells for the "HARSU" reveal. */
   finalChord() {
@@ -247,12 +363,16 @@ class LoveScore {
       this.master.gain.linearRampToValueAtTime(0, t + seconds)
     }
     const drone = this.drone
+    this.stopAmbience()
     this.ctx = null
     this.master = this.musicBus = this.sfxBus = this.reverb = null
     this.drone = null
     this.noise = null
     this.finale = false
     this.energy = 0
+    this.duck = null
+    this.mood = 'journey'
+    this.fluteAmp = 1
     window.setTimeout(() => {
       drone?.nodes.forEach((n) => { try { n.stop() } catch { /* stopped */ } })
       void ctx.close().catch(() => undefined)
@@ -274,6 +394,8 @@ class LoveScore {
 
   private section(bar: number): Section {
     if (this.finale) return { flute: PHRASE_B, strings: 1.25, piano: 0.8 }
+    // the letter: piano and warm strings carry it, the flute sings softly every other phrase
+    if (this.mood === 'letter') return { flute: Math.floor(bar / 8) % 2 ? PHRASE_A : null, strings: 0.7, piano: 0.62 }
     const s = Math.floor(bar / 8)
     const sec = s === 0 ? SECTIONS[0] : SECTIONS[1 + ((s - 1) % (SECTIONS.length - 1))]
     return this.energy > 0 ? { ...sec, strings: Math.max(sec.strings, this.energy * 0.7) } : sec
@@ -355,8 +477,9 @@ class LoveScore {
     const end = t + dur
     const out = ctx.createGain()
     out.gain.setValueAtTime(0, t)
-    out.gain.linearRampToValueAtTime(0.05, t + 0.09)
-    out.gain.setValueAtTime(0.05, Math.max(t + 0.1, end - 0.22))
+    const amp = 0.05 * this.fluteAmp
+    out.gain.linearRampToValueAtTime(amp, t + 0.09)
+    out.gain.setValueAtTime(amp, Math.max(t + 0.1, end - 0.22))
     out.gain.linearRampToValueAtTime(0.0, end + 0.12)
     const lp = ctx.createBiquadFilter()
     lp.type = 'lowpass'

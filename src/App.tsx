@@ -10,8 +10,8 @@ const LoveStory = lazy(() => loadLoveStory().then((m) => ({ default: m.LoveStory
 
 type Chapter = 'entrance' | 'love'
 
-/** `?chapter=love` opens Phase 2 directly (handy for testing). */
-const initialChapter = (): Chapter => (new URLSearchParams(location.search).get('chapter') === 'love' ? 'love' : 'entrance')
+/** `?chapter=love` opens Phase 2 directly, `?chapter=celebration` Phase 3 (handy for testing). */
+const initialChapter = (): Chapter => (['love', 'celebration'].includes(new URLSearchParams(location.search).get('chapter') ?? '') ? 'love' : 'entrance')
 if (initialChapter() === 'love') void loadLoveStory().then((m) => m.resetLoveStory())
 
 /**

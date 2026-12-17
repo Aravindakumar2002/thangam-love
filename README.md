@@ -65,6 +65,22 @@ No couple scenes have been generated. No tool available to this project could us
 
 Generated entries are labelled "imagined scene". Captions are generic feelings, not dates or events.
 
+## Chapter III — The Birthday Celebration (Phase 3)
+
+Continues from the end of Phase 2: the finale's **Continue to your celebration ✨** button. Phase 3 is prepared behind the Phase 2 heart (its shaders are compiled first), then cross-fades in; Phase 2 is unmounted afterwards. It runs inside the same Phase 2 host, so the music is one uninterrupted score.
+
+1. **The castle.** Butterflies lead the way across a glowing bridge to a floating birthday castle (islands, waterfalls, glowing flowers, gold trim, fireflies). The doors open, light spreads, and *"Tonight, this entire universe belongs to you…"* / *"Welcome to your birthday celebration, Harsu ❤️"*.
+2. **The cake.** A three-tier cake (glaze, cream borders, gold pearls, roses, seven candles). *"Today is all about YOU…"*, *"Make a wish, my girl…"*, then **tap anywhere** (or Enter / Space) to blow: the flames lean, go out from the middle, smoke rises, sparks and butterflies burst out, the lights warm up. No microphone. Then *"May every little wish in your heart come true…"*.
+3. **The gift.** A floating lavender box with a gold ribbon. **Tap to open**: it comes closer, the ribbon unwraps, the lid opens, golden light and thousands of particles fly around the camera and become a heart; the box melts away. *"If I could, I would wrap the whole universe and give it to you…"*.
+4. **The letter.** The full letter (exact text in `src/phase3/letter.ts`) on paper, written paragraph by paragraph, with falling petals. It scrolls, follows the newest line unless she scrolls back, and has **Show the whole letter** and **Continue**. Music is lowered and gets a soft ambience; it never restarts.
+5. **The sky.** The camera pulls back over the castle; particles rise into a heart, a constellation traces it, gentle fireworks, the castle lights up, and the heart becomes **HARSU ❤️** in gold 3D letters. Then the four lines and **HAPPY BIRTHDAY, MY LOVE ❤️**, with *Replay the finale*, *Celebrate again* and *Start from the very beginning* (no page reload).
+
+Testing: `?chapter=celebration` opens Phase 3 directly; add `&nowebgl` for the 2D version, `&quality=low|medium|high` to force a tier.
+
+**Performance:** one canvas; the castle, cake and gift are merged or instanced geometry; all particle effects (heart, gift burst, fireworks pool, flames, smoke, motes, halo) are single `Points` with GPU shaders; butterflies and petals are one `InstancedMesh` each; animation runs in GSAP and `useFrame` refs, not React state. Budgets per quality tier are in `src/phase3/three/quality3.ts`, DPR adapts with a performance monitor, bloom turns off on struggling devices, rendering pauses when the tab is hidden, and all GPU resources are disposed on exit. Code lives in `src/phase3/`.
+
+**Fonts:** Dancing Script (letter) via `@fontsource/dancing-script`, SIL Open Font License.
+
 ## Run
 
 ```powershell
@@ -122,5 +138,5 @@ src/
 
 ## Assets & licenses
 
-- Font: Cormorant Garamond via `@fontsource/cormorant-garamond` (SIL Open Font License), bundled locally.
+- Fonts: Cormorant Garamond via `@fontsource/cormorant-garamond` and Dancing Script via `@fontsource/dancing-script` (both SIL Open Font License), bundled locally.
 - Everything else (sky, stars, butterflies, islands, clouds, sound) is generated in code.

@@ -19,6 +19,12 @@ import './love.css'
 // three.js scene for this chapter loads in its own chunk (prefetched by App while Phase 1 plays).
 export const loadJourneyCanvas = () => import('./three/JourneyCanvas')
 const JourneyCanvas = lazy(loadJourneyCanvas)
+// Phase 3 (the birthday celebration) continues inside this same host, so the music never restarts.
+export const loadCelebration = () => import('../phase3/Celebration')
+const Celebration = lazy(() => loadCelebration().then((m) => ({ default: m.Celebration })))
+
+/** `?chapter=celebration` opens Phase 3 directly (handy for testing). */
+const startInCelebration = () => new URLSearchParams(location.search).get('chapter') === 'celebration'
 
 export interface LoveStoryProps {
   /** Start the whole site again from the Phase 1 entrance. */
@@ -86,7 +92,7 @@ function MusicButton({ lite }: { lite: boolean }) {
 }
 
 /** Swipe left = continue, swipe right = back. Taps stay taps (they open the memory). */
-function useSwipe() {
+function useSwipe(disabled: boolean) {
   const start = useRef<{ x: number; y: number; id: number } | null>(null)
   const onPointerDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('button')) return
@@ -95,7 +101,7 @@ function useSwipe() {
   const onPointerUp = (e: React.PointerEvent) => {
     const s0 = start.current
     start.current = null
-    if (!s0 || s0.id !== e.pointerId) return
+    if (!s0 || s0.id !== e.pointerId || disabled) return
     const dx = e.clientX - s0.x, dy = e.clientY - s0.y
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return
     const st = love.get()
@@ -150,20 +156,31 @@ export function LoveStory({ onReplay }: LoveStoryProps) {
   const webgl = webglOk && !failed
   const ready = useLove((s) => s.ready)
   const stage = useLove((s) => s.stage)
+  // Phase 3: 'off' → 'preparing' (mounted behind the finale) → 'shown' (cross-faded in) → 'only' (Phase 2 unmounted)
+  const [celebration, setCelebration] = useState<'off' | 'preparing' | 'shown' | 'only'>(() => (startInCelebration() ? 'only' : 'off'))
+  const phase2Alive = celebration !== 'only'
+  useEffect(() => {
+    if (celebration !== 'shown') return
+    const id = window.setTimeout(() => setCelebration('only'), 2800)
+    return () => window.clearTimeout(id)
+  }, [celebration])
+  // fetch Phase 3's code (and its 3D world) while the finale plays, so "Continue" never waits
+  useEffect(() => { if (stage === 'finale') void loadCelebration().then((m) => m.loadCelebrationCanvas()) }, [stage])
+  const onCelebrationShown = useCallback(() => setCelebration((c) => (c === 'preparing' ? 'shown' : c)), [])
 
   // The host resets the story before mounting (resetLoveStory); this only covers a missed reset.
   useState(() => { if (love.get().seen.length !== MEMORIES.length) resetLoveStory(); return true })
   // Dev-only handle for testing the journey from the console.
   useEffect(() => { if (import.meta.env.DEV) (window as unknown as { __love?: unknown }).__love = { love, cam, scene2, score, audio } }, [])
 
-  useFlatDirector(!webgl, calm)
+  useFlatDirector(!webgl && phase2Alive, calm)
   useScore(lite)
-  const swipe = useSwipe()
+  const swipe = useSwipe(celebration !== 'off')
   const onFail = useCallback((r: string) => { console.warn('[LoveStory] 3D unavailable, using 2D presentation:', r); setFailed(r) }, [])
 
   return (
-    <div className={`love ${webgl ? '' : 'love--flat'} stage-${stage}`} {...swipe}>
-      {webgl ? (
+    <div className={`love ${webgl ? '' : 'love--flat'} stage-${stage} ${celebration === 'shown' ? 'love--celebrating' : ''}`} {...swipe}>
+      {!phase2Alive ? null : webgl ? (
         <ErrorBoundary onError={onFail}>
           <Suspense fallback={null}>
             <JourneyCanvas quality={quality} onFail={onFail} />
@@ -172,13 +189,28 @@ export function LoveStory({ onReplay }: LoveStoryProps) {
       ) : (
         <FlatStage calm={calm} lite={lite} />
       )}
-      <JourneyOverlay calm={calm} webgl={webgl} />
-      <MemoryViewer />
-      <FinaleOverlay calm={calm} onReplay={onReplay} cssHalo={!webgl} />
+      {phase2Alive && (
+        <>
+          <JourneyOverlay calm={calm} webgl={webgl} />
+          <MemoryViewer />
+          <FinaleOverlay calm={calm} onReplay={onReplay} onCelebrate={celebration === 'off' ? () => setCelebration('preparing') : undefined} cssHalo={!webgl} />
+        </>
+      )}
+      {celebration !== 'off' && (
+        <div className={`celeb-layer ${celebration !== 'preparing' ? 'is-shown' : ''}`}>
+          <ErrorBoundary onError={(r) => console.warn('[LoveStory] celebration failed to load:', r)}>
+            <Suspense fallback={null}>
+              <Celebration onShown={onCelebrationShown} onReplayAll={onReplay} />
+            </Suspense>
+          </ErrorBoundary>
+        </div>
+      )}
       <div className="love-top-controls"><MusicButton lite={lite} /></div>
-      <div className={`love-veil ${ready ? 'is-off' : ''}`} aria-hidden="true">
-        <p className="love-veil__text">Chapter II · Our Love Story</p>
-      </div>
+      {phase2Alive && (
+        <div className={`love-veil ${ready ? 'is-off' : ''}`} aria-hidden="true">
+          <p className="love-veil__text">Chapter II · Our Love Story</p>
+        </div>
+      )}
     </div>
   )
 }
